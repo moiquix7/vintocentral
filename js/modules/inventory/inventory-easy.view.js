@@ -4,7 +4,7 @@
  *   2. For each pending article of that location: ¿Dónde está? → ¿En qué estado está? → ¿Está disponible?
  *      → ¿Qué se debería hacer? → ¿Alguna observación? (shared/stepper.js; answers pre-filled, so an
  *      article that is fine only needs «Seguir»)
- *   3. Saved with checkAsset() (same as the grid) → "¡Anotado!" → next article, or "¡Listo!" at the end.
+ *   3. Saved with checkAsset() (same as the grid) → "¡Verificado!" → next article, or "¡Listo!" at the end.
  */
 import { h, icon, mount, pageHeader } from '../../core/dom.js';
 import { notify } from '../../core/notify.js';
@@ -116,7 +116,7 @@ export async function render(container) {
 
     const stepper = createStepper({
       label: `Preguntas sobre ${asset.name}`,
-      submitLabel: 'Anotar',
+      submitLabel: 'Verificar',
       labels: { back: 'Volver', next: 'Seguir' },
       steps: [
         { title: '¿Dónde está?', instructions: 'Si lo movieron, elija dónde está ahora.', fields: ['locationId'], nodes: [answers.locationId.node] },
@@ -128,11 +128,11 @@ export async function render(container) {
           fields: ['proposedAction', 'proposedActionNote'],
           nodes: [answers.proposedAction.node, field({ label: 'Comentario', name: 'proposedActionNote', control: texts.proposedActionNote, wide: true, hint: 'Opcional.' })],
         },
-        { title: '¿Alguna observación?', instructions: 'Opcional. Puede dejarlo vacío y pulsar «Anotar».', fields: ['notes'], nodes: [field({ label: 'Observaciones', name: 'notes', control: texts.notes, wide: true })] },
+        { title: '¿Alguna observación?', instructions: 'Opcional. Puede dejarlo vacío y pulsar «Verificar».', fields: ['notes'], nodes: [field({ label: 'Observaciones', name: 'notes', control: texts.notes, wide: true })] },
       ],
       validateStep: () => validateInventoryUpdate(sanitizeInventoryUpdate(values())),
       onSubmit: async () => {
-        const ok = await runSubmit(stepper.form, stepper.submitButton, () => checkAsset(asset.id, values()), 'Anotando…', { onInvalid: stepper.revealErrors });
+        const ok = await runSubmit(stepper.form, stepper.submitButton, () => checkAsset(asset.id, values()), 'Verificando…', { onInvalid: stepper.revealErrors });
         if (ok) noted(asset);
       },
     });
@@ -154,7 +154,7 @@ export async function render(container) {
     stepper.goTo(0);
   }
 
-  /** Screen 3: "¡Anotado!" */
+  /** Screen 3: "¡Verificado!" */
   function noted(asset) {
     index += 1;
     const more = Boolean(currentAsset());
@@ -165,7 +165,7 @@ export async function render(container) {
         'section',
         { class: 'card easy-done', role: 'status' },
         h('span', { class: 'easy-done-mark', 'aria-hidden': 'true' }, icon('check')),
-        h('h2', { tabindex: '-1' }, '¡Anotado!'),
+        h('h2', { tabindex: '-1' }, '¡Verificado!'),
         h('p', { class: 'lead' }, `${asset.name} quedó verificado.`),
         h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn btn-secondary', onclick: chooseLocation }, 'Terminar'), nextButton),
       ),

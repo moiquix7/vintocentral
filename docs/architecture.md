@@ -46,7 +46,7 @@ Rules that keep **high cohesion / low coupling**:
 | `dashboard` | `#/dashboard` "Tablero" (admin and editor only) | `dashboard.view` |
 | `presence` | no route — heartbeat of connected users, read by the dashboard | any signed-in user writes its own |
 | `history` | `#/history` "Historial" (recent changes of all articles) + a section in the article detail | `history.view` (admin, editor) |
-| `assets` | `#/assets`, `#/assets/new`, `#/assets/:id`, `#/assets/:id/edit` | read / `assets.write` |
+| `assets` | `#/assets`, `#/assets/new`, `#/assets/new/easy` (Modo fácil), `#/assets/:id`, `#/assets/:id/edit` | read / `assets.write` |
 | `inventory` | `#/inventory` — inventory-taking grid (see below) | `assets.write` |
 | `catalogs` | `#/records` "Registros" (hub) and `#/records/:kind` — tipos de artículo (`assetTypes`), departments (stored as `categories`, with leader history) and locations (see below) | `catalogs.write`; delete: `catalogs.delete` (admin) |
 | `reports` | `#/reports` — two PDFs: *Informe de artículos* (optionally with the first photo of each asset) and *Informe de toma de inventario* | `reports.view` |
@@ -185,6 +185,29 @@ Audit trail of every change to an article, for **admin** and **editor** (`histor
   location (message under the name field). Also applies when editing.
 - After registering, the user returns to the article list (`#/assets`). Editing still returns to
   the detail.
+- Pieces shared with the Modo fácil (similar names, photo picker, review summary, default department,
+  "Faltan registros" notice) live in `asset-form-parts.js`; each view only composes them.
+
+### Modo fácil – Registrar artículo (`#/assets/new/easy`)
+
+Button **Modo fácil** in the header of *Artículos* (next to *Registrar artículo*) and of the full form
+(CLAUDE.md "Button Modo facil - Registrar Articulo", WCAG, senior-friendly). `asset-easy.view.js`:
+
+1. **One question per screen** with `shared/stepper.js`: *¿Cómo se llama el artículo?* (+ similar
+   names) → *¿Qué tipo de artículo es?* → *¿Qué departamento lo cuida?* (pre-filled with the user's) →
+   *¿Dónde está?* → *¿En qué estado está?* (Bueno) → *¿Está disponible?* (+ motivo when not) →
+   *¿Cuántos hay?* (1) → *¿Qué dice su etiqueta?* (marca, modelo, nro. de serie, código — optional) →
+   *¿Está empotrado o asegurado?* (Sí / No, default No) → *¿Tiene fotos?* (optional, gallery or camera)
+   → *Revise y registre*.
+2. Answers are big radio tiles (`shared/choice.js`, ≥ 56 px); a catalog with a single record comes
+   pre-selected. Buttons, text inputs and tiles are enlarged (`.easy-form`).
+3. Progress: "Paso 3 de 11" plus the step list and bar. Buttons **Volver** / **Seguir**; the last
+   screen shows **Registrar**.
+4. Saved with `createAsset()` — the same validation and duplicate check as the full form (an error
+   opens the question that holds it). Then a confirmation screen: big ✓ **¡Registrado!**, the
+   article name, and *Ver artículo* / *Ir a Artículos* / *Registrar otro*.
+- Not asked (to keep it short): descripción, etiquetas, valor, fecha de adquisición and observaciones;
+  they can be completed later with *Editar*.
 
 ## Inventory-taking (`#/inventory`)
 
@@ -240,8 +263,8 @@ Button **Modo fácil** in the inventory header (CLAUDE.md "Button Modo facil", W
    Answers are big radio tiles (whole tile is clickable, ≥ 56 px), pre-filled with the stored values, so
    an article that is fine needs only *Seguir*.
 3. Progress: "Artículo 2 de 7" plus the stepper's "Pregunta 3 de 5" and bars. Buttons **Volver** /
-   **Seguir**; the last question shows **Anotar**.
-4. After saving (`checkAsset()`, same as the grid) a confirmation screen: big ✓ **¡Anotado!**, the
+   **Seguir**; the last question shows **Verificar**.
+4. After saving (`checkAsset()`, same as the grid) a confirmation screen: big ✓ **¡Verificado!**, the
    article name, and *Siguiente artículo* / *Terminar*. When the location has no pending articles left:
    "¡Listo! Todo verificado en …".
 - Shared pure helper `easyQueue()` in `inventory.model.js` (pending articles of a location, by name,
@@ -389,6 +412,13 @@ Long forms are split into short steps by one reusable component (no domain knowl
   field (`runSubmit(..., { onInvalid })`).
 - `freeNavigation` (editing): every step can be opened from the list and the save button is shown on
   every step.
+- **No horizontal scroll, at any width (PC, tablet, phone)**: the step list wraps onto more rows; with
+  more than 5 steps (`.stepper--many`, e.g. Modo fácil) it shows only the numbers (the status line names
+  the step); on phones (≤ 700 px) always only the numbers. Each panel is a `<fieldset>` with
+  `min-width: 0` (its default `min-content` would push the content out of the screen), answer tiles use
+  `minmax(min(100%, 14rem), 1fr)` and long words wrap without being cut. The shell grid uses
+  `minmax(0, 1fr)` + `.app-main { min-width: 0 }`, so any page shrinks to the screen instead of
+  widening it.
 - Short forms (edit user, records, profile cards, login) stay single-screen: splitting 2–3 fields would
   only add clicks.
 

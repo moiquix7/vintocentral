@@ -20,6 +20,7 @@ const ROUTES = Object.freeze([
   { path: DASHBOARD_PATH, title: 'Tablero', permission: 'dashboard.view', view: () => import('./modules/dashboard/dashboard.view.js') },
   { path: ASSETS_PATH, title: 'Artículos', permission: 'assets.read', view: () => import('./modules/assets/asset-list.view.js') },
   { path: '/assets/new', title: 'Registrar artículo', permission: 'assets.write', view: () => import('./modules/assets/asset-form.view.js') },
+  { path: '/assets/new/easy', title: 'Registrar artículo · Modo fácil', permission: 'assets.write', view: () => import('./modules/assets/asset-easy.view.js') },
   { path: '/assets/:id', title: 'Detalle del artículo', permission: 'assets.read', view: () => import('./modules/assets/asset-detail.view.js') },
   { path: '/assets/:id/edit', title: 'Editar artículo', permission: 'assets.write', view: () => import('./modules/assets/asset-form.view.js') },
   { path: '/inventory', title: 'Toma de inventario', permission: 'assets.write', view: () => import('./modules/inventory/inventory.view.js') },

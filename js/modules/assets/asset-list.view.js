@@ -161,7 +161,12 @@ export async function render(container, { query } = {}) {
     container,
     pageHeader(
       'Artículos',
-      session.can('assets.write') ? h('a', { href: '#/assets/new', class: 'btn btn-primary' }, icon('plus'), 'Registrar artículo') : null,
+      ...(session.can('assets.write')
+        ? [
+            h('a', { href: '#/assets/new/easy', class: 'btn btn-secondary btn-easy' }, icon('check'), 'Modo fácil'),
+            h('a', { href: '#/assets/new', class: 'btn btn-primary' }, icon('plus'), 'Registrar artículo'),
+          ]
+        : []),
     ),
     h(
       'section',

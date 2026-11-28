@@ -116,12 +116,13 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 #### grid
   - Mostrar todas las opciones en la pantalla, sin hacer scroll de modo horizontal, facil de ver y de registrar.
 
-### Button Modo facil
+
+### Button Modo facil 
 - aplica WCAG normas de diseño senior-friendly, con un diseño simple y minimalista, con colores suaves y contrastes adecuados, con tipografía legible y botones grandes y fáciles de presionar.
 - una pregunta por pantalla.
 - muestra indicador de progreso.
 - botones para seguir y volver
-- al final dar una confirmacion de "Anotado!"
+- al final dar una confirmacion de "Verificado!"
   
 
   ### RECORDS PAGE
@@ -139,6 +140,14 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 - The grid will have the last column  with buttons to edit and delete the asset (admin and editors only), and will provide options to filter and sort the assets by category, department, location, condition, and availability.
 - The user will be able to click on an asset to view its details, including its name, description, category, department, location, condition, availability, and any associated images or documents.
 - Allow maximize the image to see it in full screen, and provide options to download or delete the images (admin and editors only).
+
+
+#### Button Modo facil - Registrar Articulo
+- aplica WCAG normas de diseño senior-friendly, con un diseño simple y minimalista, con colores suaves y contrastes adecuados, con tipografía legible y botones grandes y fáciles de presionar.
+- una pregunta por pantalla.
+- muestra indicador de progreso.
+- botones para seguir y volver.
+- al final dar una confirmacion de "Registrado!"
 
 
 #### REGISTRAR ARTICULO

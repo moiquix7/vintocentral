@@ -44,7 +44,8 @@
 .menu-section { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: var(--space-2) 0; padding: var(--space-3) var(--space-2); }
 .menu-title { font-weight: 700; color: var(--label); margin-bottom: var(--space-2); }
 
-.app-body { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 64px); }
+/* minmax(0, 1fr) + min-width: 0: the content shrinks to the screen instead of widening the page. */
+.app-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 64px); }
 .app-nav { background: var(--surface); border-right: 1px solid var(--border); padding: var(--space-4) var(--space-2); }
 .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .nav-list a {
@@ -56,7 +57,7 @@
 .nav-list a:hover { background: var(--surface-alt); }
 .nav-list a[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 650; }
 
-.app-main { padding: var(--space-5); max-width: 1200px; width: 100%; }
+.app-main { padding: var(--space-5); max-width: 1200px; width: 100%; min-width: 0; }
 .app-main:focus { outline: none; }
 
 .page-header {
