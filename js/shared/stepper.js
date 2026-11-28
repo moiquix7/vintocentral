@@ -6,11 +6,14 @@
  * - Enter in a field means Siguiente on intermediate steps (never a premature save).
  * - `freeNavigation` (editing): every step can be opened from the list and the save button is shown on
  *   every step.
+ * - More than MANY_STEPS steps: the list shows only the numbers (`.stepper--many`), so it never overflows.
  * - `revealErrors(fields)` opens the step holding the first invalid field; pass it to
  *   runSubmit(..., { onInvalid }) so errors returned by a service become visible.
  */
 import { h, icon } from '../core/dom.js';
 import { clearErrors, showErrors } from './form.js';
+
+const MANY_STEPS = 5;
 
 /**
  * @param {{
@@ -62,7 +65,7 @@ export function createStepper({ label, steps, submitLabel, onSubmit, validateSte
 
   const form = h(
     'form',
-    { class: 'stack stepper', novalidate: true, 'aria-label': label },
+    { class: steps.length > MANY_STEPS ? 'stack stepper stepper--many' : 'stack stepper', novalidate: true, 'aria-label': label },
     h('nav', { class: compact ? 'stepper-progress' : 'stepper-progress card', 'aria-label': 'Pasos del formulario' }, h('ol', { class: 'stepper-steps' }, stepItems), status, progress),
     panels,
     h('div', { class: 'button-row form-actions stepper-nav' }, cancel, back, next, submitButton),
