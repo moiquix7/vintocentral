@@ -158,6 +158,7 @@ export async function render(container) {
       steps,
       submitLabel: 'Registrar',
       labels: { back: 'Volver', next: 'Seguir' },
+      stepList: false, // one question per screen: the status line and the bar are enough
       validateStep: () => validateAsset(sanitizeAsset(values())),
       onStepChange: (index) => {
         if (index === lastStep) review.update(reviewRows(values()));

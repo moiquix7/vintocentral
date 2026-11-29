@@ -1,6 +1,6 @@
 /**
  * User administration actions shared by the user list and the user detail (admin only):
- * create dialog (two steps), edit dialog (role and department), deactivate / reactivate, password reset,
+ * create dialog (two steps), edit dialog (two steps: role, department), deactivate / reactivate, password reset,
  * and the status badge. A component module: no route.
  */
 import { h, icon } from '../../core/dom.js';
@@ -31,31 +31,6 @@ export function statusBadge(user) {
 
 /** The signed-in admin: their own role and active flag cannot be changed (UI + rules). */
 export const isSelf = (user) => user.uid === session.user?.uid;
-
-/**
- * Single-screen dialog form ("Editar usuario": only two fields, no steps needed).
- * @param {{ title: string, label: string, saveText: string, nodes: Node[], action: () => Promise<unknown>, success: string }} spec
- * @returns {Promise<boolean>} true when saved
- */
-function formDialog({ title, label, saveText, nodes, action, success }) {
-  return openModal((close) => {
-    const save = h('button', { type: 'submit', class: 'btn btn-primary' }, saveText);
-    const form = h('form', { class: 'stack', novalidate: true, 'aria-label': label, id: `user-form-${Date.now()}` }, nodes);
-    save.setAttribute('form', form.id);
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (await runSubmit(form, save, action)) {
-        notify.success(success);
-        close(true);
-      }
-    });
-    return {
-      title,
-      body: form,
-      actions: [h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => close(false) }, 'Cancelar'), save],
-    };
-  }).then((result) => result === true);
-}
 
 /** "Nuevo usuario": the account is created with a temporary password the admin hands over. */
 export function openCreateUserDialog() {
@@ -111,23 +86,49 @@ export function openCreateUserDialog() {
   }).then((result) => result === true);
 }
 
-/** "Editar": role and department. The admin may change their own department, never their own role. */
+/**
+ * "Editar": two steps (role, department) with free navigation — Guardar on both, so changing one
+ * value is one click. The admin may change their own department, never their own role.
+ */
 export function openEditUserDialog(user) {
   const self = isSelf(user);
   const role = select(ROLES, { value: user.role, disabled: self });
   const department = departmentSelect(user.departmentId);
-  return formDialog({
-    title: `Editar: ${user.displayName}`,
-    label: 'Editar usuario',
-    saveText: 'Guardar',
-    success: 'Usuario actualizado.',
-    action: () => updateUserAccess(user.uid, { role: role.value, active: isActiveUser(user), departmentId: department.value }),
-    nodes: [
-      h('p', { class: 'muted' }, user.username ? `@${user.username} · ${user.email}` : user.email),
-      field({ label: 'Rol', name: 'role', control: role, required: true, hint: self ? 'No puede cambiar su propio rol.' : ROLE_HINT }),
-      field({ label: 'Departamento', name: 'departmentId', control: department, hint: 'Se propone al registrar un artículo.' }),
-    ],
-  });
+  const steps = [
+    {
+      title: 'Rol',
+      instructions: 'Elija qué podrá hacer esta persona en el inventario.',
+      fields: ['role'],
+      nodes: [
+        h('p', { class: 'muted' }, user.username ? `@${user.username} · ${user.email}` : user.email),
+        field({ label: 'Rol', name: 'role', control: role, required: true, hint: self ? 'No puede cambiar su propio rol.' : ROLE_HINT }),
+      ],
+    },
+    {
+      title: 'Departamento',
+      instructions: 'El departamento se propone cuando la persona registra un artículo.',
+      fields: ['departmentId'],
+      nodes: [field({ label: 'Departamento', name: 'departmentId', control: department, hint: 'Opcional.' })],
+    },
+  ];
+  return openModal((close) => {
+    const stepper = createStepper({
+      label: 'Editar usuario',
+      steps,
+      submitLabel: 'Guardar',
+      compact: true,
+      freeNavigation: true,
+      cancel: h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => close(false) }, 'Cancelar'),
+      onSubmit: async () => {
+        const action = () => updateUserAccess(user.uid, { role: role.value, active: isActiveUser(user), departmentId: department.value });
+        if (await runSubmit(stepper.form, stepper.submitButton, action, 'Guardando…', { onInvalid: stepper.revealErrors })) {
+          notify.success('Usuario actualizado.');
+          close(true);
+        }
+      },
+    });
+    return { title: `Editar: ${user.displayName}`, body: stepper.form, actions: [] };
+  }).then((result) => result === true);
 }
 
 /**

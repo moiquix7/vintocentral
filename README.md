@@ -7,7 +7,7 @@ Storage. No build step.
 ## Features
 
 - Sign in with **username** (or email) and password; roles **admin**, **editor**, **viewer**
-  (enforced by security rules). The login page names the system administrator to contact for an account.
+  (enforced by security rules). The login page remembers the username on request ("Recordar mi usuario en este equipo"), explains how to reset a forgotten password and tells who to contact for help.
 - Articles (*artículos*): create, edit, delete (admin), search, filter by category / department /
   location / condition / availability, sort by any of them.
 - **Inventory-taking grid**: update location, condition, availability, the reason it is not available

@@ -1,18 +1,22 @@
 /**
- * Step-by-step (wizard) form: one short step visible at a time, a numbered step list with progress,
- * a plain instruction per step, and large Anterior / Siguiente buttons. No domain knowledge.
+ * Step-by-step (wizard) form: one short step visible at a time, a status line ("Paso 2 de 4 · …") with a
+ * progress bar, an optional numbered step list, a plain instruction per step, and large Anterior /
+ * Siguiente buttons. No domain knowledge. Every data-entry form of the app uses it (CLAUDE.md rule).
  *
  * - Siguiente validates only the current step's fields (`validateStep`); errors show under each field.
  * - Enter in a field means Siguiente on intermediate steps (never a premature save).
  * - `freeNavigation` (editing): every step can be opened from the list and the save button is shown on
  *   every step.
- * - More than MANY_STEPS steps: the list shows only the numbers (`.stepper--many`), so it never overflows.
+ * - `stepList`: show the numbered step list (default: up to MANY_STEPS steps). Modo fácil passes false:
+ *   one question per screen, the status line and the bar are enough.
+ * - `reset()` empties the fields and returns to the first step (forms that stay on screen after saving).
  * - `revealErrors(fields)` opens the step holding the first invalid field; pass it to
  *   runSubmit(..., { onInvalid }) so errors returned by a service become visible.
  */
 import { h, icon } from '../core/dom.js';
 import { clearErrors, showErrors } from './form.js';
 
+/** With more steps than this the numbered list is hidden by default (the bar is enough). */
 const MANY_STEPS = 5;
 
 /**
@@ -27,14 +31,28 @@ const MANY_STEPS = 5;
  *   cancel?: Node,
  *   compact?: boolean,
  *   labels?: { back?: string, next?: string },
+ *   stepList?: boolean,
  * }} options
  *   validateStep: errors of any field (only the current step's fields are considered);
  *   onSubmit: runs the save (the stepper only decides when); compact: inside a dialog (panels without cards).
  */
-export function createStepper({ label, steps, submitLabel, onSubmit, validateStep, onStepChange, freeNavigation = false, cancel = null, compact = false, labels = {} }) {
+export function createStepper({
+  label,
+  steps,
+  submitLabel,
+  onSubmit,
+  validateStep,
+  onStepChange,
+  freeNavigation = false,
+  cancel = null,
+  compact = false,
+  labels = {},
+  stepList = steps.length <= MANY_STEPS,
+}) {
   const last = steps.length - 1;
   let current = 0;
-  let reached = freeNavigation ? last : 0;
+  const initialReach = freeNavigation ? last : 0;
+  let reached = initialReach;
 
   const stepButtons = steps.map((step, index) =>
     h(
@@ -65,8 +83,14 @@ export function createStepper({ label, steps, submitLabel, onSubmit, validateSte
 
   const form = h(
     'form',
-    { class: steps.length > MANY_STEPS ? 'stack stepper stepper--many' : 'stack stepper', novalidate: true, 'aria-label': label },
-    h('nav', { class: compact ? 'stepper-progress' : 'stepper-progress card', 'aria-label': 'Pasos del formulario' }, h('ol', { class: 'stepper-steps' }, stepItems), status, progress),
+    { class: 'stack stepper', novalidate: true, 'aria-label': label },
+    h(
+      'nav',
+      { class: compact ? 'stepper-progress' : 'stepper-progress card', 'aria-label': 'Pasos del formulario' },
+      stepList ? h('ol', { class: 'stepper-steps' }, stepItems) : null,
+      status,
+      progress,
+    ),
     panels,
     h('div', { class: 'button-row form-actions stepper-nav' }, cancel, back, next, submitButton),
   );
@@ -145,11 +169,20 @@ export function createStepper({ label, steps, submitLabel, onSubmit, validateSte
     if (index >= 0 && index !== current) goTo(index, { focus: false });
   }
 
+  /** Empties the fields and returns to the first step (e.g. after a password change). */
+  function reset() {
+    form.reset();
+    clearErrors(form);
+    reached = initialReach;
+    goTo(0, { focus: false });
+  }
+
   const api = {
     form,
     submitButton,
     goTo,
     revealErrors,
+    reset,
     get current() {
       return current;
     },
