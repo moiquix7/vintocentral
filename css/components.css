@@ -485,10 +485,22 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .badge--action-uncheck { background: var(--warn-soft); color: var(--warn); }
 .badge--action-delete { background: var(--danger-soft); color: var(--danger); }
 :root[data-focus-mode="on"] .timeline { gap: var(--space-4); }
+/*
+ * The timeline always fits its card (phones, large text, focus mode): items may shrink below their
+ * content, badges and long names wrap instead of pushing the card wider.
+ */
+.timeline-item { min-width: 0; }
+.timeline .badge { white-space: normal; text-align: center; border-radius: var(--radius-small); }
+.timeline-asset, .timeline-meta, .timeline-who, .changes { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .timeline-item { margin-left: var(--space-1); padding-left: var(--space-4); }
+}
 
 /* Home: latest activity timeline (reuses .timeline) */
 .timeline-meta { margin: 0; font-size: 0.95rem; }
-.timeline-actions { margin-top: var(--space-2); }
+/* Ver / Editar share the row; when there is no room each one takes the full width (never overflows). */
+.timeline-actions { margin-top: var(--space-2); max-width: 26rem; }
+.timeline-actions > .btn { flex: 1 1 7rem; min-width: 0; }
 .timeline-item--latest::before { background: var(--accent); }
 .badge--activity-created { background: var(--success-soft); color: var(--success); }
 .badge--activity-updated { background: var(--info-soft); color: var(--primary); }
