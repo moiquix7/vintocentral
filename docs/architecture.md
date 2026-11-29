@@ -352,6 +352,13 @@ rules enforce it** (`firestore.rules`, `storage.rules`) — the UI is never the 
   navigation: **1. Rol** and **2. Departamento**; *Guardar* on both),
   **Desactivar** / **Reactivar** (with confirmation) and **Restablecer contraseña** (sends the Firebase
   reset email). The admin cannot change their own role or deactivate themself (UI + rules).
+- **Same layout as Artículos, no horizontal scroll at any width**: on a wide area (computer) a grid
+  with `table-layout: fixed` that always fits (fixed widths for Rol, Estado and Acciones — the three
+  buttons one under the other —; Usuario and Nombre share the rest and wrap). When the list area is
+  narrower than **52 rem** (container query on `.user-results`: tablets, phones, or a larger text size)
+  and in focus mode, every user becomes a **card**: avatar + name on the first line, then Usuario, Rol
+  and Estado with their visible labels (3 columns; on phones Usuario takes its own line and Rol / Estado
+  share the next), and the buttons at the bottom.
 - Search (name, username, email), filters *Rol* and *Estado*, sort by nombre, usuario, rol or estado.
   Pure logic in `user-filter.js` (tested).
 - **Detail** `#/users/:uid`: username, name, email, phone, role, status, department, account creation
