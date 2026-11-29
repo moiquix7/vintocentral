@@ -1,47 +1,64 @@
 /**
  * Form, dialogs and leader summary shared by the "Registros" list pages.
- * The same dialog creates (no item) or edits (with item) a record of any kind.
+ * The same dialog creates (no item) or edits (with item) a record of any kind. It is a step-by-step form
+ * (shared/stepper.js): 1. Nombre · 2. Descripción · 3. Líderes (departments only). Editing: free navigation.
  */
 import { h } from '../../core/dom.js';
 import { notify, handleError } from '../../core/notify.js';
 import { LIMITS } from '../../config/app-config.js';
 import { field, input, runSubmit } from '../../shared/form.js';
 import { openModal, confirmDialog } from '../../shared/dialog.js';
-import { leadersOf, currentLeaders, periodText } from './catalog.model.js';
+import { createStepper } from '../../shared/stepper.js';
+import { leadersOf, currentLeaders, periodText, sanitizeCatalogItem, validateCatalogItem } from './catalog.model.js';
 import { leadersEditor } from './leaders-editor.js';
 
 const L = LIMITS.catalog;
 
 /**
  * @param {object} item current values (empty when adding)
- * @param {boolean} withLeader departments: also the leader history
+ * @param {{ intro: string, withLeader: boolean }} kind intro: one-line explanation with examples;
+ *   withLeader: departments also get the leader history
+ * @returns {{ steps: object[], values: () => object }}
  */
-function itemFields(item, withLeader) {
+function itemSteps(item, { intro, withLeader }) {
   const controls = {
     name: input({ maxlength: L.name, value: item.name ?? '', autocomplete: 'off' }),
     description: input({ maxlength: L.description, value: item.description ?? '', autocomplete: 'off' }),
   };
-  const nodes = [
-    field({ label: 'Nombre', name: 'name', control: controls.name, required: true }),
-    field({ label: 'Descripción', name: 'description', control: controls.description, hint: 'Opcional' }),
+  const steps = [
+    {
+      title: 'Nombre',
+      instructions: `Escriba el nombre como todos lo conocen. ${intro}`,
+      fields: ['name'],
+      nodes: [field({ label: 'Nombre', name: 'name', control: controls.name, required: true })],
+    },
+    {
+      title: 'Descripción',
+      instructions: 'Opcional. Una frase corta que ayude a reconocerlo. Si no hace falta, siga.',
+      fields: ['description'],
+      nodes: [field({ label: 'Descripción', name: 'description', control: controls.description, hint: 'Opcional' })],
+    },
   ];
   const leaders = withLeader ? leadersEditor(leadersOf(item)) : null;
   if (leaders) {
-    // Same structure as field() so form.js can show the "leaders" error under it.
-    nodes.push(
-      h(
-        'div',
-        { class: 'field field--wide', dataset: { field: 'leaders' } },
-        h('span', { class: 'field-label' }, 'Líderes del departamento'),
-        h('p', { class: 'hint' }, 'Opcional. Agregue un líder por cada gestión; deje "Actualidad" si sigue en el cargo.'),
-        leaders.node,
-        h('p', { class: 'field-error', hidden: true }),
-      ),
-    );
+    steps.push({
+      title: 'Líderes',
+      instructions: 'Opcional. Agregue un líder por cada gestión; deje «Actualidad» si sigue en el cargo.',
+      fields: ['leaders'],
+      // Same structure as field() so form.js can show the "leaders" error under it.
+      nodes: [
+        h(
+          'div',
+          { class: 'field field--wide', dataset: { field: 'leaders' } },
+          h('span', { class: 'field-label' }, 'Líderes del departamento'),
+          leaders.node,
+          h('p', { class: 'field-error', hidden: true }),
+        ),
+      ],
+    });
   }
   return {
-    controls,
-    nodes,
+    steps,
     values: () => ({
       ...Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value])),
       ...(leaders ? { leaders: leaders.values() } : {}),
@@ -56,24 +73,27 @@ function itemFields(item, withLeader) {
  */
 export function openItemForm(kind, item = null) {
   const editing = Boolean(item);
+  const title = `${editing ? 'Editar' : 'Agregar'} ${kind.noun}`;
   return openModal((close) => {
-    const fields = itemFields(item ?? {}, kind.withLeader);
-    const save = h('button', { type: 'submit', class: 'btn btn-primary' }, editing ? 'Guardar' : 'Agregar');
-    const form = h('form', { class: 'stack', novalidate: true, 'aria-label': `${editing ? 'Editar' : 'Agregar'} ${kind.noun}` }, fields.nodes);
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const action = editing ? () => kind.service.update(item.id, fields.values()) : () => kind.service.create(fields.values());
-      if (await runSubmit(form, save, action)) {
-        notify.success(editing ? 'Cambios guardados.' : kind.added);
-        close(true);
-      }
+    const { steps, values } = itemSteps(item ?? {}, kind);
+    const stepper = createStepper({
+      label: title,
+      steps,
+      submitLabel: editing ? 'Guardar' : 'Agregar',
+      compact: true,
+      freeNavigation: editing,
+      cancel: h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => close(false) }, 'Cancelar'),
+      // Same rules as the service (duplicate names included), checked step by step.
+      validateStep: () => validateCatalogItem(sanitizeCatalogItem(values(), { withLeader: kind.withLeader }), kind.store.getAll(), item?.id ?? null),
+      onSubmit: async () => {
+        const action = editing ? () => kind.service.update(item.id, values()) : () => kind.service.create(values());
+        if (await runSubmit(stepper.form, stepper.submitButton, action, 'Guardando…', { onInvalid: stepper.revealErrors })) {
+          notify.success(editing ? 'Cambios guardados.' : kind.added);
+          close(true);
+        }
+      },
     });
-    save.setAttribute('form', (form.id = editing ? `edit-${item.id}` : `add-${kind.slug}`));
-    return {
-      title: `${editing ? 'Editar' : 'Agregar'} ${kind.noun}`,
-      body: form,
-      actions: [h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => close(false) }, 'Cancelar'), save],
-    };
+    return { title, body: stepper.form, actions: [] };
   });
 }
 

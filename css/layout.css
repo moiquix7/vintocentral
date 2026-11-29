@@ -46,16 +46,34 @@
 
 /* minmax(0, 1fr) + min-width: 0: the content shrinks to the screen instead of widening the page. */
 .app-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 64px); }
-.app-nav { background: var(--surface); border-right: 1px solid var(--border); padding: var(--space-4) var(--space-2); }
-.nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+/*
+ * Side menu, touch friendly (phone, tablet, touch-screen PC): big rows with space between them, a pressed
+ * state (touch has no hover), no double-tap zoom delay. Wide screens: the list stays in reach (sticky).
+ * Under 800 px it becomes a drawer (see the media query below and shell.js).
+ */
+.app-nav { --drawer-motion: calc(var(--motion) * 1.5); background: var(--surface); border-right: 1px solid var(--border); padding: var(--space-4) var(--space-2); }
+.nav-head { display: none; }
+.nav-head-title { font-size: 1.2rem; font-weight: 700; color: var(--label); }
+.nav-close { min-height: 52px; font-size: 1.05rem; }
+.nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); position: sticky; top: calc(64px + var(--space-4)); }
 .nav-list a {
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: var(--touch); padding: 0 var(--space-3);
+  min-height: 52px; padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small);
-  color: var(--text); text-decoration: none;
+  color: var(--text); text-decoration: none; font-size: 1.05rem; font-weight: 600; line-height: 1.25;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background var(--motion);
 }
+.nav-list a .icon { width: 1.45em; height: 1.45em; }
 .nav-list a:hover { background: var(--surface-alt); }
-.nav-list a[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 650; }
+.nav-list a:active { background: var(--primary-soft); }
+/* Current page: color + a bar on the left (never color alone) + aria-current. */
+.nav-list a[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 700; box-shadow: inset 4px 0 0 var(--primary); }
+@media (pointer: coarse) {
+  .nav-list a { min-height: 56px; }
+}
+.nav-backdrop { display: none; }
+body.nav-locked { overflow: hidden; }
 
 .app-main { padding: var(--space-5); max-width: 1200px; width: 100%; min-width: 0; }
 .app-main:focus { outline: none; }
@@ -71,7 +89,8 @@
 .grid-2 { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-3 { display: grid; gap: var(--space-4); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-.menu-button { display: none; }
+/* .app-header prefix: wins over .btn (components.css loads later). */
+.app-header .menu-button { display: none; flex: none; min-height: 48px; padding: 0 var(--space-3); font-size: 1.05rem; touch-action: manipulation; }
 
 /* Login: church photo under a soft overlay tinted with the chosen palette. */
 .login {
@@ -101,26 +120,26 @@
 }
 .login-card form { text-align: left; margin-top: var(--space-5); }
 .login-logo { margin: 0 auto var(--space-3); object-fit: contain; }
-.login-forgot { justify-self: center; }
+/* Large text and targets on the login (WCAG, senior-friendly). */
+.login-card .field label { font-size: 1.05rem; }
+.login-card input:not([type="checkbox"]) { min-height: 52px; font-size: 1.1rem; }
+.login-card .btn-primary { min-height: 56px; font-size: 1.15rem; }
+.login-remember { min-height: 48px; font-weight: 600; touch-action: manipulation; }
+.login-remember input { min-height: 0; padding: 0; flex: none; }
+.login-forgot { justify-self: center; font-size: 1.05rem; font-weight: 600; }
+/* What to do after "¿Olvidó su contraseña?": numbered steps in plain words. */
+.login-reset { display: grid; gap: var(--space-2); }
+.login-reset ol { margin: 0; padding-left: 1.4rem; display: grid; gap: var(--space-1); }
+.login-reset p { margin: 0; }
 .login-help {
-  margin-top: var(--space-5); padding-top: var(--space-4);
-  border-top: 1px solid var(--border); text-align: left; display: grid; gap: var(--space-2);
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  margin-top: var(--space-5); padding: var(--space-4);
+  border-radius: var(--radius-small); background: var(--info-soft); border-left: 4px solid var(--primary);
+  text-align: left; font-size: 1.05rem;
 }
+.login-help .icon { width: 1.6rem; height: 1.6rem; color: var(--primary); margin-top: 0.1rem; }
 .login-help p { margin: 0; }
-.login-help-title { font-weight: 700; color: var(--label); }
-.login-help-name strong { font-size: 1.05rem; }
-.login-help-note { font-size: 0.92rem; }
-.contact-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.contact-link {
-  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch);
-  padding: 0 var(--space-3); border: 2px solid var(--primary); border-radius: var(--radius-small);
-  color: var(--primary); font-weight: 650; text-decoration: none; overflow-wrap: anywhere;
-}
-.contact-link:hover { background: var(--primary-soft); }
-
-@media (max-width: 1100px) {
-  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.login-help strong { color: var(--label); }
 
 @media (max-width: 1100px) {
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -132,13 +151,27 @@
 
 @media (max-width: 800px) {
   .app-body { grid-template-columns: 1fr; }
-  .menu-button { display: inline-flex; }
-  .app-nav { display: none; border-right: 0; border-bottom: 1px solid var(--border); }
-  .app-nav.is-open { display: block; }
+  .app-header .menu-button { display: inline-flex; }
+  /* Drawer from the left, over the page; hidden (and out of the tab order) while closed. */
+  .app-nav {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
+    width: min(340px, 86vw); overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--space-3) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
+    box-shadow: 8px 0 32px rgb(15 20 22 / 28%);
+    transform: translateX(-105%); visibility: hidden;
+    transition: transform var(--drawer-motion) ease, visibility 0s linear var(--drawer-motion);
+  }
+  .app-nav.is-open { transform: none; visibility: visible; transition: transform var(--drawer-motion) ease; }
+  .nav-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding: 0 var(--space-1) var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--border);
+  }
+  .nav-list { position: static; }
+  .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgb(15 20 22 / 45%); touch-action: none; }
   .grid-2 { grid-template-columns: 1fr; }
   .app-main { padding: var(--space-4); }
   .user-button-name { display: none; }
-  .app-header { flex-wrap: nowrap; }
+  .app-header { flex-wrap: nowrap; gap: var(--space-2); padding-inline: var(--space-3); }
   .brand-name { font-size: 0.95rem; }
   /* Phones: the user menu becomes a full-width sheet under the header. */
   .user-box { position: static; }

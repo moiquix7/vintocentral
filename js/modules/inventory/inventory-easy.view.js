@@ -118,6 +118,7 @@ export async function render(container) {
       label: `Preguntas sobre ${asset.name}`,
       submitLabel: 'Verificar',
       labels: { back: 'Volver', next: 'Seguir' },
+      stepList: false, // one question per screen: the status line and the bar are enough
       steps: [
         { title: '¿Dónde está?', instructions: 'Si lo movieron, elija dónde está ahora.', fields: ['locationId'], nodes: [answers.locationId.node] },
         { title: '¿En qué estado está?', instructions: 'Mírelo bien y elija una opción.', fields: ['condition'], nodes: [answers.condition.node] },

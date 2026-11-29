@@ -1,18 +1,21 @@
 /**
- * Login page ("don't make me think"): church photo background, logo, church name (small line) and the
- * highlighted title "Control de Inventario" (h1), two fields with icons, one primary button and the
- * password-reset link.
+ * Login page ("don't make me think", WCAG, senior-friendly): church photo background, logo, church name
+ * (small line) and the title "Control de Inventario" (h1), two large fields with icons, then:
+ * - "Recordar mi usuario en este equipo" (remembered-user.js): pre-fills the username on the next visit;
+ * - one primary button;
+ * - "¿Olvidó su contraseña?": sends the reset email and then shows the steps to follow in plain words;
+ * - a friendly help box (APP.loginHelp).
  * Appearance is not offered here: it uses the preferences already saved in the browser.
  * A signed-in user is forwarded to their home page.
- * Below the form: who to contact for an account (APP.adminContact).
+ * Not a stepper (documented exception): browsers and password managers fill both fields together.
  */
 import { h, icon, mount } from '../../core/dom.js';
 import { session } from '../../core/session.js';
 import { navigateHome } from '../../core/router.js';
-import { notify } from '../../core/notify.js';
 import { APP, LIMITS } from '../../config/app-config.js';
 import { field, input, runSubmit } from '../../shared/form.js';
 import { signIn, requestPasswordReset } from './auth.service.js';
+import { getRememberedUser, saveRememberedUser } from './remembered-user.js';
 
 /** Eye button inside the password field that shows/hides the typed text. */
 function passwordToggle(password) {
@@ -35,27 +38,45 @@ function passwordToggle(password) {
 }
 
 /**
- * "¿No tiene cuenta?" box: the system administrator, with her phone number and email written out
- * (tel: / mailto: links, plus WhatsApp). They come from APP.adminContact; an empty value is not shown.
+ * Box shown after "¿Olvidó su contraseña?": what to do next, step by step.
+ * Same text whether or not the account exists (the page never reveals which accounts exist).
  */
-function adminContactBox() {
-  const { name, role, email, phone } = APP.adminContact;
-  const digits = phone.replace(/[^\d]/g, '');
-  const links = [
-    email ? h('a', { href: `mailto:${email}`, class: 'contact-link' }, icon('mail'), email) : null,
-    digits ? h('a', { href: `tel:+${digits}`, class: 'contact-link' }, icon('phone'), phone) : null,
-    digits
-      ? h('a', { href: `https://wa.me/${digits}`, class: 'contact-link', target: '_blank', rel: 'noopener noreferrer' }, icon('chat'), 'WhatsApp')
-      : null,
-  ].filter(Boolean);
+function resetInstructions() {
+  const intro = h('p');
+  const node = h(
+    'div',
+    { class: 'notice login-reset', role: 'status', tabindex: '-1', hidden: true },
+    intro,
+    h(
+      'ol',
+      null,
+      h('li', null, 'Abra su correo electrónico. Revise también la carpeta «Correo no deseado» o «Spam».'),
+      h('li', null, 'Abra el mensaje y pulse el enlace para cambiar la contraseña.'),
+      h('li', null, 'Escriba su nueva contraseña y guárdela.'),
+      h('li', null, 'Vuelva a esta página e ingrese con su nueva contraseña.'),
+    ),
+    h('p', { class: 'muted' }, '¿No le llegó el correo en 10 minutos? Pida ayuda al administrador del sistema.'),
+  );
+  return {
+    node,
+    show(identifier) {
+      intro.replaceChildren('Si ', h('strong', null, identifier), ' está registrado, le enviamos un correo. Siga estos pasos:');
+      node.hidden = false;
+      node.focus();
+    },
+    hide() {
+      node.hidden = true;
+    },
+  };
+}
+
+/** "¿Necesita ayuda? Contacte al administrador del sistema: …" (APP.loginHelp). */
+function helpBox() {
   return h(
     'aside',
-    { class: 'login-help', 'aria-label': 'Ayuda para obtener una cuenta' },
-    h('p', { class: 'login-help-title' }, '¿No tiene cuenta?'),
-    h('p', null, 'Las cuentas las crea el administrador del sistema. Comuníquese con:'),
-    h('p', { class: 'login-help-name' }, h('strong', null, name), h('small', { class: 'muted block' }, role)),
-    links.length ? h('div', { class: 'contact-links' }, links) : null,
-    h('p', { class: 'muted login-help-note' }, 'Si olvidó su contraseña, use «¿Olvidó su contraseña?» arriba.'),
+    { class: 'login-help', 'aria-label': 'Ayuda para ingresar' },
+    icon('chat'),
+    h('p', null, h('strong', null, APP.loginHelp.title), ' ', APP.loginHelp.text),
   );
 }
 
@@ -65,12 +86,14 @@ export async function render(container) {
     return undefined;
   }
 
+  const rememberedUser = getRememberedUser();
   const identifier = input({
     autocomplete: 'username',
     autocapitalize: 'none',
     spellcheck: 'false',
     placeholder: 'Ej.: jperez o jperez@correo.com',
     maxlength: LIMITS.user.email,
+    value: rememberedUser,
   });
   const password = input({
     type: 'password',
@@ -78,9 +101,11 @@ export async function render(container) {
     placeholder: 'Su contraseña',
     maxlength: LIMITS.user.maxPassword,
   });
+  const remember = h('input', { type: 'checkbox', name: 'remember', checked: Boolean(rememberedUser) });
 
   const submit = h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Ingresar');
   const forgot = h('button', { type: 'button', class: 'btn btn-link login-forgot' }, '¿Olvidó su contraseña?');
+  const reset = resetInstructions();
 
   const form = h(
     'form',
@@ -94,19 +119,31 @@ export async function render(container) {
       icon: 'lock',
       action: passwordToggle(password),
     }),
+    h('label', { class: 'check-toggle login-remember' }, remember, h('span', null, 'Recordar mi usuario en este equipo')),
     submit,
     forgot,
+    reset.node,
   );
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    // On success the session listener in app.js moves to the dashboard.
-    await runSubmit(form, submit, () => signIn(identifier.value, password.value), 'Ingresando…');
+    reset.hide();
+    // On success the session listener in app.js moves to the home page.
+    await runSubmit(
+      form,
+      submit,
+      async () => {
+        await signIn(identifier.value, password.value);
+        saveRememberedUser(identifier.value, remember.checked);
+      },
+      'Ingresando…',
+    );
   });
 
   forgot.addEventListener('click', async () => {
+    const typed = identifier.value.trim();
     const ok = await runSubmit(form, forgot, () => requestPasswordReset(identifier.value), 'Enviando…');
-    if (ok) notify.success('Si el usuario está registrado, recibirá un correo para cambiar su contraseña.');
+    if (ok) reset.show(typed);
   });
 
   mount(
@@ -122,10 +159,11 @@ export async function render(container) {
         h('p', { class: 'login-church' }, APP.churchFullName),
         h('h1', { tabindex: '-1', class: 'login-title' }, h('span', { class: 'login-title-mark' }, APP.systemName)),
         form,
-        adminContactBox(),
+        helpBox(),
       ),
     ),
   );
-  identifier.focus();
+  // A remembered user only needs to type the password.
+  (rememberedUser ? password : identifier).focus();
   return undefined;
 }

@@ -87,13 +87,18 @@ async function render() {
   }
   cleanup = null;
 
-  // Waiting for data (stores, Firestore) or for the view's code: show the loader if it takes a while.
+  // Waiting for data (stores, Firestore) or for the view's code: show the loader if it takes a while,
+  // but only while the view has drawn nothing. A view may draw its page first and keep waiting for data
+  // (Historial, Usuarios): replacing its content then would leave the loader on screen for good.
   let outlet = null;
+  let previousContent = null;
   const slowTimer = setTimeout(() => {
-    if (token === renderToken && outlet) mount(outlet, inventoryLoader({ label: 'Cargando…' }));
+    const untouched = outlet && outlet.firstChild === previousContent;
+    if (token === renderToken && untouched) mount(outlet, inventoryLoader({ label: 'Cargando…' }));
   }, SLOW_RENDER_MS);
   try {
     outlet = resolveOutlet(route, path);
+    previousContent = outlet.firstChild; // views draw with mount() (replaceChildren): a new first node
     const module = await route.view();
     if (token !== renderToken) return; // a newer navigation started meanwhile
     const result = await module.render(outlet, { params, query });

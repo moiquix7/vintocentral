@@ -32,7 +32,7 @@ A web developer senior with 25 years the experience.
   - every error, must be controlled.
  - if the route does not exist, make callback to the login page.
  - build a yml file to deploy the application in github page, and configure the firebase.json file to allow the SPA to work properly.
-
+- all forms must be autoresponsive, with a stepper form, and wizard-style navigation, with clear instructions and progress indicators.
 
 ## Architecture
 modular architecture
@@ -49,7 +49,8 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 - senior-friendly design, with a focus on usability and accessibility.
 - stepper forms with wizard-style navigation, with clear instructions and progress indicators.
 - Minimalist design.
-- ADHD-friendly mode
+- ADHD-friendly mode.
+- WCAG design, with high contrast and large fonts for readability.
 - Versatile design, with the ability to switch between light and dark modes.
 - automatic adaptation to different screen sizes and devices, including desktops, tablets, and smartphones.
   
@@ -76,8 +77,10 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 ### LOGIN PAGE
 - The login page will allow users to sign in with their username and password, and will enforce role-based access control to ensure that users only have access to the features and data that they are authorized to view.
 - when user is logged in, the system will redirect to the dashboard page, where they can view key indicators on the inventory status and access the different features of the application based on their role and permissions.
-- Let user know that must contact to the administrator to create an account if they don't have one, and provide a link to the password reset page if they forget their password. (Display name of the secretary "Luz Andrea Guachalla" of the church who is the administrator of the system, and display its phone number and email address for contact).
-- highlight the title "Control de Inventario".
+- allow recall the last username used to login, and display it in the username field when the user returns to the login page. ("Recordar mi usuario en este equipo" checkbox).
+- provide option "Olvidó su contraseña?" to send a password reset email to the user, and provide clear instructions on how to reset their password.
+- apply WCAG design senior-friendly.
+- display a friendly message "Necesita Ayuda? Contacte al administrador del sistema: Secretario o tesorero de la iglesia" to help users who may be having trouble logging in or accessing the system.
 
 ### USERS PAGE
 - The users page will allow administrators to manage user accounts, including creating new accounts, changing roles, deactivating accounts, and sending password reset emails.

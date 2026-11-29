@@ -15,15 +15,10 @@ export const APP = Object.freeze({
   /** Single logo file used by the header, login and error screens (favicon: index.html). */
   logo: 'static/img/logo-iasd.png',
   loginBackground: 'static/img/login-bg.jpg',
-  /**
-   * System administrator shown on the login page ("¿No tiene cuenta?").
-   * email / phone are optional: an empty value is not shown. Phone in international format, e.g. '+591 70000000'.
-   */
-  adminContact: Object.freeze({
-    name: 'Luz Andrea Guachalla',
-    role: 'Secretaria de la iglesia · Administradora del sistema',
-    email: '',
-    phone: '',
+  /** Friendly help shown on the login page for anyone who cannot sign in. */
+  loginHelp: Object.freeze({
+    title: '¿Necesita ayuda?',
+    text: 'Contacte al administrador del sistema: Secretario o tesorero de la iglesia.',
   }),
 });
 

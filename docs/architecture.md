@@ -140,10 +140,24 @@ Audit trail of every change to an article, for **admin** and **editor** (`histor
 
 ## Articles (`#/assets`, "Artículos")
 
-- Table columns: photo, Nombre (link to the detail), Tipo de artículo, Departamento, Ubicación,
-  Estado, Disponibilidad, Cantidad, Valor unitario and a last **Acciones** column: **Editar**
-  (`assets.write`) and **Eliminar** (`assets.delete`, admin only — same confirmation as the detail).
-  Viewers see no Acciones column.
+- Table columns: **Nombre** (photo thumbnail + name link to the detail + código), Tipo de artículo,
+  Departamento, Ubicación, **Estado / Disponibilidad** (both badges, one under the other), Cant.,
+  Valor unit. and a last **Acciones** column: **Editar** (`assets.write`) and **Eliminar**
+  (`assets.delete`, admin only — same confirmation as the detail), one under the other. Viewers see no
+  Acciones column.
+- **No horizontal scroll, at any width**: the table uses `table-layout: fixed` and `width: 100%`, so it
+  always fits its area: fixed widths for Nombre, Estado / Disponibilidad, Cant., Valor unit. and Acciones;
+  Tipo, Departamento and Ubicación share the rest and their text wraps (Spanish hyphenation). Amounts
+  never break ("Bs. 1,200.00" stays on one line). All cells are vertically centred; numbers and their
+  headers are right-aligned.
+- The Artículos page may use up to 1400 px on wide screens (other pages keep 1200 px), so the table has
+  room for its columns without cutting words.
+- When the list area is narrower than **66 rem** (container query on `.asset-results`: laptops up to
+  ~1440 px with the side menu, tablets, phones, or a larger text size) and in focus mode, every article
+  becomes a **card**:
+  photo + name on the first line, then Tipo, Departamento, Ubicación, Estado / Disponibilidad, Cant. and
+  Valor in an even grid (6 columns when the card is wide, 3 on tablets, 2 on phones), each with its visible label (values left-aligned
+  under their labels, numbers too), and the buttons at the bottom.
 - Search (also by marca, modelo and nro. de serie), filters and sorting as before, plus the switch
   **Solo los que necesitan atención** (turned on by `#/assets?filtro=atencion`, the dashboard card).
 - Amounts (Valor unitario, Valor total, Valor estimado on the Tablero, history) always read
@@ -201,8 +215,9 @@ Button **Modo fácil** in the header of *Artículos* (next to *Registrar artícu
    → *Revise y registre*.
 2. Answers are big radio tiles (`shared/choice.js`, ≥ 56 px); a catalog with a single record comes
    pre-selected. Buttons, text inputs and tiles are enlarged (`.easy-form`).
-3. Progress: "Paso 3 de 11" plus the step list and bar. Buttons **Volver** / **Seguir**; the last
-   screen shows **Registrar**.
+3. Progress: "Paso 3 de 11 · ¿Dónde está?" and the progress bar — **no numbered step list** (one
+   question per screen: the bar is enough; `createStepper({ stepList: false })`). Buttons **Volver** /
+   **Seguir**; the last screen shows **Registrar**.
 4. Saved with `createAsset()` — the same validation and duplicate check as the full form (an error
    opens the question that holds it). Then a confirmation screen: big ✓ **¡Registrado!**, the
    article name, and *Ver artículo* / *Ir a Artículos* / *Registrar otro*.
@@ -262,7 +277,8 @@ Button **Modo fácil** in the inventory header (CLAUDE.md "Button Modo facil", W
    (+ motivo when not) → *¿Qué se debería hacer?* (acción propuesta + comentario) → *¿Alguna observación?*.
    Answers are big radio tiles (whole tile is clickable, ≥ 56 px), pre-filled with the stored values, so
    an article that is fine needs only *Seguir*.
-3. Progress: "Artículo 2 de 7" plus the stepper's "Pregunta 3 de 5" and bars. Buttons **Volver** /
+3. Progress: "Artículo 2 de 7" plus the stepper's "Paso 3 de 5" and bars (no numbered step list, as in
+   the Modo fácil of Registrar artículo). Buttons **Volver** /
    **Seguir**; the last question shows **Verificar**.
 4. After saving (`checkAsset()`, same as the grid) a confirmation screen: big ✓ **¡Verificado!**, the
    article name, and *Siguiente artículo* / *Terminar*. When the location has no pending articles left:
@@ -280,7 +296,9 @@ longer exists; like any unknown route it goes to `#/login`, which forwards a sig
   how many records it has.
 - **List page** `#/records/:kind` (`catalog-list.view.js`), `kind` = `asset-types` | `departments` |
   `locations` (defined once in `catalog-kinds.js`; an unknown kind goes back to the hub):
-  - Header with "← Registros" and **Agregar** (opens the same form in a dialog as **Editar**).
+  - Header with "← Registros" and **Agregar** (opens the same form in a dialog as **Editar**). The form
+    is a stepper: **1. Nombre** · **2. Descripción** (optional) and, for departments, **3. Líderes**.
+    Editing uses free navigation (*Guardar* on every step).
   - **Search** by name, description and (departments) leader names — accent- and case-insensitive.
   - **Filters**: *Uso* (todos / en uso / sin uso) and, for departments, *Líder* (con líder actual /
     sin líder actual).
@@ -330,7 +348,8 @@ rules enforce it** (`firestore.rules`, `storage.rules`) — the UI is never the 
   email) and **2. Acceso** (role, department, temporary password). The account is created with an
   isolated Auth instance so the admin stays signed in.
 - Table: **Usuario** (@username), **Nombre** (avatar + link to the detail), **Rol**, **Estado**
-  (Activo / Inactivo badge) and a last **Acciones** column: **Editar** (dialog: role and department),
+  (Activo / Inactivo badge) and a last **Acciones** column: **Editar** (dialog with two steps, free
+  navigation: **1. Rol** and **2. Departamento**; *Guardar* on both),
   **Desactivar** / **Reactivar** (with confirmation) and **Restablecer contraseña** (sends the Firebase
   reset email). The admin cannot change their own role or deactivate themself (UI + rules).
 - Search (name, username, email), filters *Rol* and *Estado*, sort by nombre, usuario, rol or estado.
@@ -342,11 +361,17 @@ rules enforce it** (`firestore.rules`, `storage.rules`) — the UI is never the 
 
 ## Profile (`#/profile`, "Mi perfil")
 
-- Datos personales: photo (gallery or camera), name, username and **phone**.
-- **Correo electrónico**: shows the current email; changing it asks for the current password and
-  sends a verification link to the new address (see `docs/data-model.md` → users). A notice explains
-  that the change applies after opening the link and that the next sign-in must use the new email.
-- Cambiar contraseña, Apariencia (unchanged). Role and department are shown read-only.
+Every card with data to save is a step-by-step form (`shared/stepper.js`, compact, inside the card):
+
+- **Datos personales** (free navigation, *Guardar perfil* on both steps): **1. Sus datos** (name,
+  username, **phone**; role and department read-only) · **2. Su foto** (optional, gallery or camera).
+- **Correo electrónico**: shows the current email; **1. Nuevo correo** · **2. Confirme con su
+  contraseña**, then a verification link goes to the new address (see `docs/data-model.md` → users).
+  A notice explains that the change applies after opening the link and that the next sign-in must use
+  the new email.
+- **Cambiar contraseña**: **1. Contraseña actual** · **2. Nueva contraseña** (new + repeat).
+- After a successful change the form goes back to step 1 with empty fields (`stepper.reset()`).
+- Apariencia (unchanged): live switches, nothing to save, so no steps.
 
 ## PDF reports
 
@@ -398,11 +423,17 @@ Photos are resized in the browser (max 1600 px, JPEG) before upload.
 
 ## Step-by-step forms (`shared/stepper.js`)
 
-CLAUDE.md asks for senior-friendly, wizard-style forms with clear instructions and progress indicators.
-Long forms are split into short steps by one reusable component (no domain knowledge):
+CLAUDE.md: *all forms must be responsive, with a stepper form and wizard-style navigation, with clear
+instructions and progress indicators*. Every data-entry form uses one reusable component (no domain
+knowledge): Registrar / Editar artículo, both Modo fácil, Nuevo usuario, Editar usuario, the Registros
+dialog (tipo de artículo, departamento, ubicación) and the three cards of Mi perfil.
 
-- **Progress**: a numbered step list (done ✓ / current / next) plus "Paso 2 de 4 · Clasificación" and a
-  progress bar. The current step has `aria-current="step"`; the heading of a new step receives focus.
+- **Progress**: "Paso 2 de 4 · Clasificación" and a progress bar, plus a numbered step list (done ✓ /
+  current / next) when it helps. The current step has `aria-current="step"`; the heading of a new step
+  receives focus.
+- **Step list** (`stepList` option): shown by default up to 5 steps; hidden with more steps and in both
+  Modo fácil screens (`stepList: false`, one question per screen — the status line and the bar are
+  enough, nothing to decode).
 - **One step visible at a time**, each with its title and a one-sentence instruction in plain words.
 - **Anterior** / **Siguiente** buttons (large, always in the same place); the last step shows the save
   button. Enter in a field means *Siguiente* (never a premature save).
@@ -412,27 +443,39 @@ Long forms are split into short steps by one reusable component (no domain knowl
   field (`runSubmit(..., { onInvalid })`).
 - `freeNavigation` (editing): every step can be opened from the list and the save button is shown on
   every step.
-- **No horizontal scroll, at any width (PC, tablet, phone)**: the step list wraps onto more rows; with
-  more than 5 steps (`.stepper--many`, e.g. Modo fácil) it shows only the numbers (the status line names
-  the step); on phones (≤ 700 px) always only the numbers. Each panel is a `<fieldset>` with
+- `reset()`: empties the fields and returns to step 1 (forms that stay on screen after saving, e.g.
+  Cambiar contraseña).
+- **No horizontal scroll, at any width (PC, tablet, phone)**: the step list wraps onto more rows; on
+  phones (≤ 700 px) it shows only the numbers (the status line names the step). Each panel is a `<fieldset>` with
   `min-width: 0` (its default `min-content` would push the content out of the screen), answer tiles use
   `minmax(min(100%, 14rem), 1fr)` and long words wrap without being cut. The shell grid uses
   `minmax(0, 1fr)` + `.app-main { min-width: 0 }`, so any page shrinks to the screen instead of
   widening it.
-- Short forms (edit user, records, profile cards, login) stay single-screen: splitting 2–3 fields would
-  only add clicks.
+- Not steppers (they are not data-entry forms): the **login** (two fields that browsers and password
+  managers fill together; a separate password step would hide the username they need), search /
+  filter / sort bars, the report option cards (live count + download), the inventory grid (saves on
+  change) and the appearance switches (apply at once).
 
 ## Interface
 
 - Logo: one file, path in `APP.logo` (`js/config/app-config.js`) and the favicon in `index.html`.
-- Login page: church photo background (`static/img/login-bg.jpg`) under a soft overlay.
-  Follows "don't make me think": logo, the church name (`APP.churchFullName`) as a small line above,
-  and the **highlighted title** `h1` "Control de Inventario" (`APP.systemName`: larger, palette color,
-  soft marker underline), two fields with a leading icon (user, lock),
-  a show/hide-password eye button inside the password field, one primary button and the
-  "¿Olvidó su contraseña?" link. Below, "¿No tiene cuenta?": the system administrator
-  (`APP.adminContact`: name, role, and her **phone number and email written out** as `tel:` /
-  `mailto:` links, plus WhatsApp; an empty value is simply not shown). No appearance options on this page.
+- Login page (WCAG, senior-friendly): church photo background (`static/img/login-bg.jpg`) under a
+  soft overlay. Follows "don't make me think": logo, the church name (`APP.churchFullName`) as a small
+  line above, the title `h1` "Control de Inventario" (`APP.systemName`), two large fields with a
+  visible label and a leading icon (user, lock), a show/hide-password eye button inside the password
+  field, then:
+  - **Recordar mi usuario en este equipo** (checkbox, big target): when checked, a successful sign-in
+    stores the typed username/email in this browser (`auth/remembered-user.js`, `localStorage`, every
+    access in try/catch) and the next visit pre-fills it, ticks the box and puts the focus on the
+    password. Unchecking it and signing in forgets it. The password is never stored.
+  - one primary button **Ingresar**;
+  - **¿Olvidó su contraseña?**: sends the Firebase reset email for the typed username/email (asks for
+    it under the field when empty) and then shows a box with the steps in plain words: revise su correo
+    (también «correo no deseado») → abra el enlace → escriba la nueva contraseña → vuelva e ingrese.
+    The same text whether or not the account exists (it does not reveal accounts).
+  - a friendly help box: **«¿Necesita ayuda? Contacte al administrador del sistema: Secretario o
+    tesorero de la iglesia.»** (`APP.loginHelp`).
+  No appearance options on this page.
 - **User menu** (avatar button in the header): Mi perfil, appearance, focus mode, text size, Salir.
 - **Theme**: Sistema / Claro / Oscuro, in the user menu; a sun/moon button in the header switches
   light ↔ dark in one tap (it shows the mode it will switch to). **Palette**: five soft palettes (teal, salvia, lavanda,
@@ -449,8 +492,22 @@ Long forms are split into short steps by one reusable component (no domain knowl
 - Preferences are saved per browser (`localStorage`) and applied by a tiny inline script in
   `index.html` before the first paint (no flash of the wrong theme); `core/preferences.js` owns them
   afterwards. Both use the same storage key and value names.
-- **Responsive**: one layout from 320 px phones to desktops — side navigation becomes a menu
-  button under 800 px, grids collapse to one column, tables become cards, wide tables scroll inside
+- **Side menu, touch friendly (phone, tablet and touch-screen PCs)**:
+  - Large rows: ≥ 52 px (≥ 56 px with `pointer: coarse`), bigger icons, a gap between rows so a finger
+    does not hit the neighbour, a visible pressed state (`:active`, touch has no hover) and
+    `touch-action: manipulation` (no double-tap zoom delay).
+  - On wide screens the list stays **sticky** while the page scrolls, so it is always within reach.
+  - Under 800 px the header shows a **Menú** button (icon + word, at the left). It opens the menu as a
+    **side drawer** over the page: a dimmed backdrop, the head "Menú" with a big **Cerrar** button,
+    the page behind is `inert` and does not scroll. It closes with Cerrar, a tap on the backdrop,
+    **swiping it to the left**, Escape, choosing a page, or when the screen becomes wide; the focus
+    returns to the Menú button. No slide animation with *prefers-reduced-motion* or in focus mode.
+- **WCAG, high contrast and large fonts**: base text 18 px (large 20 px, extra large 22 px), secondary
+  text (`--muted`) ≥ 7:1 (AAA) in both themes, and the border of every control (inputs, dropdowns,
+  answer tiles, secondary buttons, step buttons) uses `--border-strong` (≥ 3:1, WCAG 1.4.11); the
+  softer `--border` is left for decorative dividers. Hints and small buttons are never below 0.95 rem.
+- **Responsive**: one layout from 320 px phones to desktops — side navigation becomes a drawer
+  under 800 px, grids collapse to one column, tables become cards, wide tables scroll inside
   their card, the user menu becomes a full-width sheet on phones.
 - Large touch targets (≥ 44 px; ≥ 52 px on touch screens via `@media (pointer: coarse)`), visible
   labels, inline errors, skip link, `aria-live` notifications, focus moved to the page title on every
@@ -463,7 +520,9 @@ Long forms are split into short steps by one reusable component (no domain knowl
   box whose lid bobs gently while a scan line sweeps its barcode label, always with a text
   ("Cargando…", "Guardando…"). Two sizes: `large` (pages, `role="status"`) and `small` (inside buttons
   and messages). Used everywhere the user waits: app start (`index.html` keeps a static copy of the
-  same SVG), page changes slower than 250 ms (the router shows it in the content area), every
+  same SVG), page changes slower than 250 ms (the router shows it in the content area **only while the new
+  page has drawn nothing yet**: a page that draws its frame first and then waits for Firestore — Historial,
+  Usuarios — keeps its frame and shows its own loader inside it; the router never replaces it), every
   `runSubmit()` button (save, sign in, create user, records), deleting an article, the PDF report,
   photo processing, the change history, the inventory grid while a row saves, the user list and the
   connected-users tile. Built with `createElementNS` (never `innerHTML`). The animation stops (static

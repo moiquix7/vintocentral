@@ -3,6 +3,8 @@
  * - Theme: html[data-theme="light" | "dark"] (set by preferences.js / the inline script in index.html).
  * - Palette: html[data-palette="teal" | "sage" | "lavender" | "terracotta" | "sky"] — soft colors
  *   applied to buttons, links, labels, focus ring and accents. White text on --primary is ≥ 5:1 (AA).
+ * - WCAG: --muted text ≥ 7:1 (AAA) on --surface and --bg; --border-strong (the border of every control:
+ *   inputs, dropdowns, tiles, secondary buttons) ≥ 3:1 (1.4.11). --border is for decorative dividers only.
  */
 
 /* ---------- Neutral light base ---------- */
@@ -11,8 +13,9 @@
   --surface: #ffffff;
   --surface-alt: #eef1ec;
   --border: #d9ded6;
+  --border-strong: #767d83;
   --text: #2b2f33;
-  --muted: #5b6268;
+  --muted: #4a5056;
   --on-primary: #ffffff;
   --danger: #a3403d;
   --danger-soft: #f7e6e5;
@@ -41,7 +44,7 @@
   --space-6: 2rem;
   --shadow: 0 1px 2px rgb(30 40 35 / 6%), 0 2px 8px rgb(30 40 35 / 5%);
   --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --base-size: 17px;
+  --base-size: 18px;
   --line: 1.55;
   --touch: 44px;
   --motion: 160ms;
@@ -59,8 +62,9 @@
   --surface: #252b2f;
   --surface-alt: #2c3337;
   --border: #3a4348;
+  --border-strong: #808a90;
   --text: #e4e7e4;
-  --muted: #a9b1b5;
+  --muted: #b8c0c4;
   --on-primary: #14191c;
   --danger: #e39a96;
   --danger-soft: #3d2827;
@@ -89,8 +93,8 @@
 /* Without JavaScript, follow the device. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #1c2124; --surface: #252b2f; --surface-alt: #2c3337; --border: #3a4348;
-    --text: #e4e7e4; --muted: #a9b1b5; --primary: #8cc3cf; --on-primary: #14191c;
+    --bg: #1c2124; --surface: #252b2f; --surface-alt: #2c3337; --border: #3a4348; --border-strong: #808a90;
+    --text: #e4e7e4; --muted: #b8c0c4; --primary: #8cc3cf; --on-primary: #14191c;
     color-scheme: dark;
   }
 }
@@ -103,8 +107,8 @@
 .swatch[data-swatch="sky"]        { background: #3a6ea5; }
 
 /* ---------- Text size (for older users) ---------- */
-:root[data-font-scale="large"] { --base-size: 19px; }
-:root[data-font-scale="xlarge"] { --base-size: 21px; }
+:root[data-font-scale="large"] { --base-size: 20px; }
+:root[data-font-scale="xlarge"] { --base-size: 22px; }
 
 /* ---------- Focus mode (ADHD-friendly): calmer, roomier, no motion ---------- */
 :root[data-focus-mode="on"] {

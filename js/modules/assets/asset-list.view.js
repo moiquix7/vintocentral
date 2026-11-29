@@ -1,6 +1,8 @@
 /**
  * Asset list with search, filters, sorting and incremental paging.
  * Last column "Acciones": Editar (assets.write) and Eliminar (assets.delete, admin only); hidden for viewers.
+ * Never a horizontal scroll: fixed-layout table that fits its area; narrow areas show one card per article
+ * (container query on .asset-results, css/components.css).
  * `#/assets?filtro=atencion` (dashboard "Necesitan atención") opens it showing only those articles.
  */
 import { h, icon, mount, pageHeader } from '../../core/dom.js';
@@ -44,20 +46,31 @@ function row(asset, permissions) {
   return h(
     'tr',
     null,
-    h('td', { class: 'col-thumb secondary' }, thumbnail(asset)),
     h(
       'td',
-      { dataset: { label: 'Nombre' } },
-      h('a', { href: `#/assets/${encodeURIComponent(asset.id)}`, class: 'row-link' }, asset.name),
-      asset.code ? h('small', { class: 'muted block' }, asset.code) : null,
+      { class: 'col-name', dataset: { label: 'Nombre' } },
+      h(
+        'div',
+        { class: 'asset-name' },
+        thumbnail(asset),
+        h(
+          'div',
+          null,
+          h('a', { href: `#/assets/${encodeURIComponent(asset.id)}`, class: 'row-link' }, asset.name),
+          asset.code ? h('small', { class: 'muted block' }, asset.code) : null,
+        ),
+      ),
     ),
     h('td', { dataset: { label: 'Tipo de artículo' } }, catalogLookups.typeName(asset.typeId)),
     h('td', { class: 'secondary', dataset: { label: 'Departamento' } }, catalogLookups.categoryName(asset.categoryId)),
     h('td', { dataset: { label: 'Ubicación' } }, catalogLookups.locationName(asset.locationId)),
-    h('td', { dataset: { label: 'Estado' } }, conditionBadge(asset.condition)),
-    h('td', { dataset: { label: 'Disponibilidad' } }, availabilityBadge(asset)),
-    h('td', { class: 'num', dataset: { label: 'Cantidad' } }, formatNumber(asset.quantity)),
-    h('td', { class: 'num secondary', dataset: { label: 'Valor unitario' } }, formatCurrency(asset.value)),
+    h(
+      'td',
+      { class: 'col-status', dataset: { label: 'Estado / Disponibilidad' } },
+      h('div', { class: 'asset-status' }, conditionBadge(asset.condition), availabilityBadge(asset)),
+    ),
+    h('td', { class: 'num col-qty', dataset: { label: 'Cantidad' } }, formatNumber(asset.quantity)),
+    h('td', { class: 'num col-value secondary', dataset: { label: 'Valor unitario' } }, formatCurrency(asset.value)),
     actionsCell(asset, permissions),
   );
 }
@@ -87,7 +100,7 @@ export async function render(container, { query } = {}) {
   const attentionToggle = h('label', { class: 'switch-label' }, attention, 'Solo los que necesitan atención');
   const clear = h('button', { type: 'button', class: 'btn btn-link' }, 'Limpiar filtros');
   const summary = h('p', { class: 'muted', role: 'status' });
-  const results = h('div', { class: 'results' });
+  const results = h('div', { class: 'results asset-results' });
 
   function drawResults() {
     const matches = sortAssets(filterAssets(assetStore.getAll(), filters, catalogLookups), filters.sort, catalogLookups);
@@ -105,7 +118,7 @@ export async function render(container, { query } = {}) {
       results,
       h(
         'table',
-        { class: 'table responsive-table' },
+        { class: 'table asset-table' },
         h('caption', { class: 'visually-hidden' }, 'Lista de artículos'),
         h(
           'thead',
@@ -113,15 +126,13 @@ export async function render(container, { query } = {}) {
           h(
             'tr',
             null,
-            h('th', { scope: 'col', class: 'col-thumb secondary' }, h('span', { class: 'visually-hidden' }, 'Foto')),
-            h('th', { scope: 'col' }, 'Nombre'),
+            h('th', { scope: 'col', class: 'col-name' }, 'Nombre'),
             h('th', { scope: 'col' }, 'Tipo de artículo'),
             h('th', { scope: 'col', class: 'secondary' }, 'Departamento'),
             h('th', { scope: 'col' }, 'Ubicación'),
-            h('th', { scope: 'col' }, 'Estado'),
-            h('th', { scope: 'col' }, 'Disponibilidad'),
-            h('th', { scope: 'col', class: 'num' }, 'Cant.'),
-            h('th', { scope: 'col', class: 'num secondary' }, 'Valor unit.'),
+            h('th', { scope: 'col', class: 'col-status' }, 'Estado / Disponibilidad'),
+            h('th', { scope: 'col', class: 'num col-qty' }, 'Cant.'),
+            h('th', { scope: 'col', class: 'num col-value secondary' }, 'Valor unit.'),
             showActions ? h('th', { scope: 'col', class: 'col-actions' }, 'Acciones') : null,
           ),
         ),

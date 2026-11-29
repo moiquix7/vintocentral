@@ -20,12 +20,12 @@
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary { background: var(--primary); color: var(--on-primary); }
 .btn-primary:hover:not(:disabled) { background: var(--primary-hover); color: var(--on-primary); }
-.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
 .btn-secondary:hover:not(:disabled) { background: var(--surface-alt); color: var(--text); }
 .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 .btn-danger:hover:not(:disabled) { background: var(--danger); color: var(--surface); }
 .btn-link { background: none; border: 0; color: var(--primary); text-decoration: underline; padding: 0 var(--space-2); min-height: var(--touch); font: inherit; cursor: pointer; justify-self: start; }
-.btn-small { min-height: 36px; padding: 0 var(--space-3); font-size: 0.9rem; }
+.btn-small { min-height: 40px; padding: 0 var(--space-3); font-size: 0.95rem; }
 .btn-block { width: 100%; }
 .btn-icon {
   display: inline-flex; align-items: center; justify-content: center;
@@ -42,14 +42,14 @@ legend { font-weight: 700; font-size: 1.1rem; padding: 0 var(--space-2); color: 
 .field { display: grid; gap: var(--space-1); align-content: start; }
 .field label { font-weight: 600; color: var(--label); }
 .required { color: var(--danger); }
-.hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.hint { color: var(--muted); font-size: 0.95rem; margin: 0; }
 .field-error { color: var(--danger); font-weight: 600; margin: 0; }
 .form-actions { justify-content: flex-end; }
 
 input, select, textarea {
   font: inherit; color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-small);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-small);
   min-height: var(--touch); padding: var(--space-2) var(--space-3);
   width: 100%;
 }
@@ -62,7 +62,7 @@ select {
   padding: var(--space-2) 3rem var(--space-2) var(--space-4);
   /* The chosen text stays on one line inside the control, whatever its width. */
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius);
   background-color: var(--surface);
   background-image:
@@ -142,7 +142,7 @@ select option { font-size: 1.05rem; padding: var(--space-2); background: var(--s
   .choice-group--segmented .choice-text { min-height: 48px; padding: 0 var(--space-4); }
   .swatch { width: 48px; height: 48px; }
 }
-input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+input:hover, select:hover, textarea:hover { border-color: var(--text); }
 
 /* Control with an icon on the left and/or a small button on the right (form.js field()). */
 .input-addon { position: relative; }
@@ -157,7 +157,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .input-addon:focus-within > .input-prefix { color: var(--primary); }
 [aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 
-.switch { appearance: none; width: 44px; height: 24px; min-height: 0; padding: 0; border-radius: 999px; background: var(--border); position: relative; cursor: pointer; flex: none; }
+.switch { appearance: none; width: 44px; height: 24px; min-height: 0; padding: 0; border-radius: 999px; background: var(--border-strong); position: relative; cursor: pointer; flex: none; }
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: transform var(--motion); }
 .switch:checked { background: var(--primary); border-color: var(--primary); }
 .switch:checked::after { transform: translateX(20px); }
@@ -177,7 +177,6 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .table th { background: var(--surface-alt); font-weight: 650; }
 .table tbody tr:hover { background: var(--surface-alt); }
 .table .num { text-align: right; }
-.col-thumb { width: 72px; }
 /* Wide tables scroll inside their card on tablets instead of widening the page. */
 .table-scroll { overflow-x: auto; margin-bottom: var(--space-4); border-radius: var(--radius); }
 .table-scroll > .table { margin-bottom: 0; }
@@ -627,7 +626,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 /* Inline notice (e.g. "Mi perfil" → email change sent) */
 .notice { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-small); background: var(--info-soft); border-left: 4px solid var(--primary); }
 
-/* Step-by-step forms (shared/stepper.js): numbered steps, status line, progress bar, big nav buttons */
+/* Step-by-step forms (shared/stepper.js): status line, progress bar, optional numbered steps, big nav buttons */
 .stepper-progress { display: grid; gap: var(--space-3); padding: var(--space-4); }
 /* Steps wrap onto more rows when they don't fit (never a horizontal scroll). */
 .stepper-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-2); }
@@ -636,7 +635,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .stepper-panel { min-width: 0; }
 .stepper-step-button {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--touch);
-  padding: var(--space-2); border: 2px solid var(--border); border-radius: var(--radius-small);
+  padding: var(--space-2); border: 2px solid var(--border-strong); border-radius: var(--radius-small);
   background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .stepper-step-button:disabled { cursor: default; color: var(--muted); background: var(--surface-alt); }
@@ -656,10 +655,6 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .stepper-panel > legend:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .stepper-nav .btn { min-height: 52px; padding-inline: var(--space-5); font-size: 1.05rem; }
 .stepper-next .icon { transform: rotate(180deg); }
-/* Many steps (> 5, e.g. Modo fácil): only the numbers, in a row that wraps; the status line names the step. */
-.stepper--many .stepper-steps { display: flex; flex-wrap: wrap; }
-.stepper--many .stepper-step-button { width: auto; justify-content: center; }
-.stepper--many .stepper-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Narrow screens: only the numbers in the list (the status line names the step). */
 @media (max-width: 700px) {
   .stepper-steps { grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); }
@@ -668,8 +663,11 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
   .stepper-nav { display: grid; grid-template-columns: 1fr 1fr; }
   .stepper-nav > :only-child, .stepper-nav > a:first-child { grid-column: 1 / -1; }
 }
-:root[data-focus-mode="on"] .stepper:not(.stepper--many) .stepper-steps { grid-template-columns: 1fr; }
+:root[data-focus-mode="on"] .stepper-steps { grid-template-columns: 1fr; }
 .modal-actions:empty { display: none; }
+/* A stepper inside a card (Mi perfil): the card already frames it. */
+.form-card > h2 { margin-bottom: var(--space-3); }
+.form-card .stepper-panel { border-radius: var(--radius-small); padding: var(--space-4); }
 /* Last step of the article form: what will be saved */
 .review { padding: var(--space-4); border-radius: var(--radius-small); background: var(--surface-alt); border: 1px solid var(--border); }
 .review h3 { margin: 0 0 var(--space-3); font-size: 1.05rem; color: var(--label); }
@@ -678,7 +676,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .choice-group { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .choice-tile {
   display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--border); border-radius: var(--radius-small); background: var(--surface);
+  border: 2px solid var(--border-strong); border-radius: var(--radius-small); background: var(--surface);
   font-size: 1.1rem; font-weight: 650; cursor: pointer; min-width: 0; overflow-wrap: break-word; hyphens: auto;
 }
 .choice-tile:hover { border-color: var(--primary); }
@@ -718,3 +716,78 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .inventory-grid .inventory-table .col-notes { min-width: 0; width: 100%; }
 .inventory-grid .inventory-table .col-check { white-space: normal; }
 .btn-easy { min-height: 52px; font-size: 1.05rem; }
+
+/*
+ * Articles list (asset-list.view.js): never a horizontal scroll.
+ * Wide area: a fixed-layout table that always fits (fixed widths for name, status, quantity, value and
+ * actions; type, department and location share the rest and wrap). Narrow area (< 66rem, also with a
+ * larger text size) or focus mode: one card per article, details in a wrapping grid with labels.
+ * The page may use up to 1400px on wide screens so the table has room (layout.css stays 1200px elsewhere).
+ */
+.app-main:has(.asset-results) { max-width: 1400px; }
+.asset-results { container-type: inline-size; }
+.asset-table { table-layout: fixed; }
+.asset-table th, .asset-table td { padding: var(--space-3) var(--space-2); overflow-wrap: break-word; hyphens: auto; }
+.asset-table th:first-child, .asset-table td:first-child { padding-left: var(--space-3); }
+.asset-table th:last-child, .asset-table td:last-child { padding-right: var(--space-3); }
+/* table-layout: fixed takes the column widths from the header row only (the cards ignore them). */
+.asset-table th.col-name { width: 11rem; }
+.asset-table th.col-status { width: 9.5rem; }
+.asset-table th.col-qty { width: 3.75rem; }
+.asset-table th.col-value { width: 8.5rem; }
+.asset-table th.col-actions { width: 8.75rem; }
+.asset-table .col-value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.asset-table .col-actions { white-space: normal; }
+.asset-table .col-actions .button-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.asset-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.asset-name > div { min-width: 0; }
+.asset-name .thumb { width: 48px; height: 48px; flex: none; }
+.asset-status { display: grid; gap: var(--space-1); justify-items: start; }
+/* A long badge may wrap inside its cell instead of widening the table. */
+.asset-status .badge { white-space: normal; border-radius: var(--radius-small); }
+
+@container (max-width: 66rem) {
+  .asset-table,
+  .asset-table tbody { display: block; width: 100%; border: 0; background: none; }
+  .asset-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .asset-table tr {
+  display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--space-4); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+/* Six details per card (tipo, departamento, ubicación, estado, cantidad, valor): rows always even. */
+@container (min-width: 48rem) and (max-width: 66rem) {
+  .asset-table tr { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (max-width: 26rem) {
+  .asset-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+  .asset-table tbody tr:hover { background: var(--surface); }
+  .asset-table td,
+  .asset-table td:first-child,
+  .asset-table td:last-child { display: block; width: auto; padding: 0; border: 0; min-width: 0; text-align: left; }
+  .asset-table td.col-name,
+  .asset-table td.col-actions { grid-column: 1 / -1; }
+  .asset-table td.col-name { font-size: 1.1rem; }
+  .asset-table td.num { text-align: left; }
+  .asset-table td[data-label]:not(.col-name):not(.col-actions)::before { content: attr(data-label); display: block; margin-bottom: var(--space-1); color: var(--muted); font-size: 0.95rem; font-weight: 650; }
+  .asset-table .col-actions .button-row { flex-direction: row; flex-wrap: wrap; }
+  .asset-name .thumb { width: 56px; height: 56px; }
+}
+:root[data-focus-mode="on"] .asset-table,
+:root[data-focus-mode="on"] .asset-table tbody { display: block; width: 100%; border: 0; background: none; }
+:root[data-focus-mode="on"] .asset-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+:root[data-focus-mode="on"] .asset-table tr {
+  display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  padding: var(--space-4); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+:root[data-focus-mode="on"] .asset-table tbody tr:hover { background: var(--surface); }
+:root[data-focus-mode="on"] .asset-table td,
+:root[data-focus-mode="on"] .asset-table td:first-child,
+:root[data-focus-mode="on"] .asset-table td:last-child { display: block; width: auto; padding: 0; border: 0; min-width: 0; text-align: left; }
+:root[data-focus-mode="on"] .asset-table td.col-name,
+:root[data-focus-mode="on"] .asset-table td.col-actions { grid-column: 1 / -1; }
+:root[data-focus-mode="on"] .asset-table td.col-name { font-size: 1.1rem; }
+:root[data-focus-mode="on"] .asset-table td.num { text-align: left; }
+:root[data-focus-mode="on"] .asset-table td[data-label]:not(.col-name):not(.col-actions)::before { content: attr(data-label); display: block; margin-bottom: var(--space-1); color: var(--muted); font-size: 0.95rem; font-weight: 650; }
+:root[data-focus-mode="on"] .asset-table .col-actions .button-row { flex-direction: row; flex-wrap: wrap; }
+:root[data-focus-mode="on"] .asset-name .thumb { width: 56px; height: 56px; }
