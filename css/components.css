@@ -791,3 +791,62 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 :root[data-focus-mode="on"] .asset-table td[data-label]:not(.col-name):not(.col-actions)::before { content: attr(data-label); display: block; margin-bottom: var(--space-1); color: var(--muted); font-size: 0.95rem; font-weight: 650; }
 :root[data-focus-mode="on"] .asset-table .col-actions .button-row { flex-direction: row; flex-wrap: wrap; }
 :root[data-focus-mode="on"] .asset-name .thumb { width: 56px; height: 56px; }
+
+/*
+ * Users list (users.view.js): same layout as the articles list, never a horizontal scroll.
+ * Wide area: a fixed-layout table that always fits (fixed widths for Rol, Estado and Acciones, the three
+ * buttons one under the other; Usuario and Nombre share the rest and wrap). Narrow area (< 52rem: tablets,
+ * phones, or a larger text size) or focus mode: one card per user — name first, then Usuario, Rol and
+ * Estado with their labels, buttons at the bottom.
+ */
+.user-results { container-type: inline-size; }
+.user-table { table-layout: fixed; }
+.user-table th, .user-table td { padding: var(--space-3) var(--space-2); overflow-wrap: anywhere; }
+.user-table th:first-child, .user-table td:first-child { padding-left: var(--space-3); }
+.user-table th:last-child, .user-table td:last-child { padding-right: var(--space-3); }
+/* table-layout: fixed takes the column widths from the header row only (the cards ignore them). */
+.user-table th.col-role { width: 9rem; }
+.user-table th.col-state { width: 7.5rem; }
+.user-table th.col-actions { width: 14rem; }
+.user-table .col-actions { white-space: normal; }
+.user-table .col-actions .button-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.user-table .col-name .person { min-width: 0; }
+
+@container (max-width: 52rem) {
+  .user-table,
+  .user-table tbody { display: block; width: 100%; border: 0; background: none; }
+  .user-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .user-table tr {
+    display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: var(--space-4); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  }
+  .user-table tbody tr:hover { background: var(--surface); }
+  .user-table td,
+  .user-table td:first-child,
+  .user-table td:last-child { display: block; width: auto; padding: 0; border: 0; min-width: 0; text-align: left; }
+  .user-table td.col-name { order: -1; grid-column: 1 / -1; font-size: 1.1rem; }
+  .user-table td.col-actions { grid-column: 1 / -1; }
+  .user-table td[data-label]:not(.col-name):not(.col-actions)::before { content: attr(data-label); display: block; margin-bottom: var(--space-1); color: var(--muted); font-size: 0.95rem; font-weight: 650; }
+  .user-table .col-actions .button-row { flex-direction: row; flex-wrap: wrap; }
+}
+/* Phones: Usuario (may be long) on its own line, Rol and Estado share the next one. */
+@container (max-width: 26rem) {
+  .user-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .user-table td.col-username { grid-column: 1 / -1; }
+  .user-table .col-actions .button-row > .btn { flex: 1 1 100%; }
+}
+:root[data-focus-mode="on"] .user-table,
+:root[data-focus-mode="on"] .user-table tbody { display: block; width: 100%; border: 0; background: none; }
+:root[data-focus-mode="on"] .user-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+:root[data-focus-mode="on"] .user-table tr {
+  display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  padding: var(--space-4); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+:root[data-focus-mode="on"] .user-table tbody tr:hover { background: var(--surface); }
+:root[data-focus-mode="on"] .user-table td,
+:root[data-focus-mode="on"] .user-table td:first-child,
+:root[data-focus-mode="on"] .user-table td:last-child { display: block; width: auto; padding: 0; border: 0; min-width: 0; text-align: left; }
+:root[data-focus-mode="on"] .user-table td.col-name { order: -1; grid-column: 1 / -1; font-size: 1.1rem; }
+:root[data-focus-mode="on"] .user-table td.col-actions { grid-column: 1 / -1; }
+:root[data-focus-mode="on"] .user-table td[data-label]:not(.col-name):not(.col-actions)::before { content: attr(data-label); display: block; margin-bottom: var(--space-1); color: var(--muted); font-size: 0.95rem; font-weight: 650; }
+:root[data-focus-mode="on"] .user-table .col-actions .button-row { flex-direction: row; flex-wrap: wrap; }
