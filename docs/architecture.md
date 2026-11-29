@@ -67,6 +67,9 @@ For every signed-in user (viewers land here after sign-in; the logo also leads h
   reciente"). Each point: date and time, what happened (*Registrado*, *Modificado* or *Verificado
   en la toma de inventario*, deduced from `createdAt` / `checkedAt` / `updatedAt`), the article's
   category and location, and links **Ver** and **Editar** (Editar only with `assets.write`).
+- The timeline always fits inside its card, like the one on `#/history`: badges and long names wrap,
+  the Ver / Editar buttons share the row and stack full width when there is no room (phones, large
+  text), and the left indentation shrinks on phones. No horizontal scroll.
 - Built from the in-memory asset store (no extra reads, works for viewers, who cannot read the
   change history). Pure logic in `home.model.js` (tested); totals reuse `dashboard.stats.js`, and the
   KPI tile and bar lists come from `shared/charts.js` (also used by the Tablero).
