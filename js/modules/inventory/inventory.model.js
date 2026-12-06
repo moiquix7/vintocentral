@@ -124,11 +124,18 @@ export function easyQueue(assets, locationId, roundStart) {
     .sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''), 'es'));
 }
 
-/** Pending articles per location id, for the "¿Qué ubicación va a revisar?" screen. */
-export function pendingByLocation(assets, roundStart) {
+/**
+ * Articles per location id, for the "¿Qué ubicación va a revisar?" screen: how many it has and how many
+ * are still pending, so an empty location ("Sin artículos") is not mistaken for a finished one ("Listo").
+ * @returns {Map<string, { total: number, pending: number }>}
+ */
+export function countByLocation(assets, roundStart) {
   const counts = new Map();
   for (const asset of assets) {
-    if (!isChecked(asset, roundStart)) counts.set(asset.locationId, (counts.get(asset.locationId) ?? 0) + 1);
+    const count = counts.get(asset.locationId) ?? { total: 0, pending: 0 };
+    count.total += 1;
+    if (!isChecked(asset, roundStart)) count.pending += 1;
+    counts.set(asset.locationId, count);
   }
   return counts;
 }

@@ -1,6 +1,7 @@
 /**
  * "Modo fácil" of the inventory-taking (#/inventory/easy): senior-friendly, one question per screen.
- *   1. ¿Qué ubicación va a revisar? (big buttons with the pending count)
+ *   1. ¿Qué ubicación va a revisar? (big buttons with the pending count; disabled with "Listo" when all its
+ *      articles are verified, or "Sin artículos" when the location has none)
  *   2. For each pending article of that location: ¿Dónde está? → ¿En qué estado está? → ¿Está disponible?
  *      → ¿Qué se debería hacer? → ¿Alguna observación? (shared/stepper.js; answers pre-filled, so an
  *      article that is fine only needs «Seguir»)
@@ -17,7 +18,7 @@ import { assetStore } from '../assets/asset.store.js';
 import { checkAsset } from '../assets/asset.service.js';
 import { isUnavailable, sanitizeInventoryUpdate, validateInventoryUpdate } from '../assets/asset.model.js';
 import { catalogLookups, catalogOptions, catalogsReady, locationStore } from '../catalogs/catalog.store.js';
-import { easyQueue, isChecked, pendingByLocation, storedStatus } from './inventory.model.js';
+import { countByLocation, easyQueue, isChecked, storedStatus } from './inventory.model.js';
 import { loadRoundStart } from './inventory-round.store.js';
 
 const L = LIMITS.asset;
@@ -39,14 +40,21 @@ export async function render(container) {
 
   /** Screen 1: which location. */
   function chooseLocation() {
-    const pending = pendingByLocation(assetStore.getAll(), roundStart);
-    const total = [...pending.values()].reduce((sum, count) => sum + count, 0);
+    const counts = countByLocation(assetStore.getAll(), roundStart);
+    const overall = [...counts.values()].reduce(
+      (sum, count) => ({ total: sum.total + count.total, pending: sum.pending + count.pending }),
+      { total: 0, pending: 0 },
+    );
+    const badgeText = ({ total, pending }) => {
+      if (pending) return `${formatNumber(pending)} pendientes`;
+      return total ? 'Listo' : 'Sin artículos';
+    };
     const place = (id, label, count) =>
       h(
         'button',
-        { type: 'button', class: 'btn btn-secondary easy-place', disabled: count === 0, onclick: () => start(id) },
+        { type: 'button', class: 'btn btn-secondary easy-place', disabled: count.pending === 0, onclick: () => start(id) },
         h('span', null, label),
-        h('span', { class: 'badge badge--pending' }, count ? `${formatNumber(count)} pendientes` : 'Listo'),
+        h('span', { class: 'badge badge--pending' }, badgeText(count)),
       );
     mount(
       body,
@@ -58,8 +66,8 @@ export async function render(container) {
         h(
           'div',
           { class: 'easy-places' },
-          Object.entries(catalogOptions(locationStore)).map(([id, name]) => place(id, name, pending.get(id) ?? 0)),
-          place(ALL, 'Todas las ubicaciones', total),
+          Object.entries(catalogOptions(locationStore)).map(([id, name]) => place(id, name, counts.get(id) ?? { total: 0, pending: 0 })),
+          place(ALL, 'Todas las ubicaciones', overall),
         ),
       ),
     );

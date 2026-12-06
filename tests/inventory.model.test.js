@@ -64,8 +64,8 @@ test('row changes are detected against the stored values (old articles: availabl
   assert.equal(storedStatus({ ...assets[0], availability: 'in_use', unavailableReason: 'x' }).unavailableReason, '');
 });
 
-test('modo fácil: pending articles of a location, by name; pending count per location', async () => {
-  const { easyQueue, pendingByLocation } = await import('../js/modules/inventory/inventory.model.js');
+test('modo fácil: pending articles of a location, by name; total and pending count per location', async () => {
+  const { easyQueue, countByLocation } = await import('../js/modules/inventory/inventory.model.js');
   const list = [
     { id: 'a', name: 'Mesa', locationId: 'l1' },
     { id: 'b', name: 'Atril', locationId: 'l1' },
@@ -74,5 +74,12 @@ test('modo fácil: pending articles of a location, by name; pending count per lo
   ];
   assert.deepEqual(easyQueue(list, 'l1', '2026-03-01').map((x) => x.id), ['b', 'a']);
   assert.deepEqual(easyQueue(list, '', '2026-03-01').map((x) => x.id), ['b', 'a', 'd']);
-  assert.deepEqual([...pendingByLocation(list, '2026-03-01')], [['l1', 2], ['l2', 1]]);
+  assert.deepEqual([...countByLocation(list, '2026-03-01')], [
+    ['l1', { total: 3, pending: 2 }],
+    ['l2', { total: 1, pending: 1 }],
+  ]);
+  // Everything verified: still listed with its total (→ "Listo"); a location without articles is absent (→ "Sin artículos").
+  const done = countByLocation([{ id: 'c', locationId: 'l1', checkedAt: at(2026, 3, 2) }], '2026-03-01');
+  assert.deepEqual(done.get('l1'), { total: 1, pending: 0 });
+  assert.equal(done.get('l3'), undefined);
 });
