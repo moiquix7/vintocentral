@@ -56,11 +56,15 @@ export function newDocument(jsPDF) {
   return new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 }
 
-/** The church logo (same origin) as a PNG data URL with its aspect ratio, or null if it cannot be loaded. */
-export async function loadLogo() {
+/**
+ * A logo (same origin; default: the church logo) as a PNG data URL with its aspect ratio,
+ * or null if it cannot be loaded.
+ */
+export async function loadLogo(src = APP.logo) {
+  if (!src) return null;
   try {
     const image = new Image();
-    image.src = APP.logo;
+    image.src = src;
     await image.decode();
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;

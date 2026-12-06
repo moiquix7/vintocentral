@@ -22,6 +22,19 @@ export const APP = Object.freeze({
   }),
 });
 
+/**
+ * "Informe ACMS" (official form "Inventario de equipos y otros"): defaults of the form fields.
+ * logo: path of the ACMS image (e.g. 'static/img/logo-acms.png'); '' = the mark is drawn as text.
+ */
+export const ACMS_REPORT = Object.freeze({
+  church: 'Vinto Central',
+  district: 'Vinto Sur',
+  logo: '',
+  /** Rows of the "Personas responsables" table, and minimum rows of the article table (blank ones are added). */
+  people: 5,
+  minRows: 10,
+});
+
 export const ROLES = Object.freeze({
   admin: 'Administrador',
   editor: 'Editor',
@@ -96,6 +109,8 @@ export const LIMITS = Object.freeze({
   user: { email: 254, displayName: 80, phone: 20, minPassword: 8, maxPassword: 128, usernameMin: 3, usernameMax: 30 },
   image: { maxInputBytes: 20 * 1024 * 1024, maxSide: 1600, quality: 0.8 },
   profileImage: { maxSide: 512, quality: 0.85 },
+  /** Informe ACMS form fields (nothing is stored: they only feed the PDF). */
+  acmsReport: { church: 80, district: 80, personName: 80, personRole: 60, vote: 120, pastor: 80 },
   /** Change history: changes per entry, length of each described value, entries per page. */
   history: { changes: 20, text: 200, pageSize: 100 },
 });

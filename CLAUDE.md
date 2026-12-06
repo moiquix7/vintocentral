@@ -172,6 +172,9 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 - The taking-inventory report will allow users to generate PDF reports on the inventory-taking process, including the status of assets, their location, condition, and availability. The report will also include a summary of the number of assets that have been verified and updated, as well as any proposed actions for assets that need attention.
 - It will provide two options to sign: one for the user logged in, and one leave in blank.
 
+### ACMS Report
+- The ACMS report will allow users to generate PDF reports including asset details in the follow order: Cantidad, Descripcion, Costo, Nro Serie, Ubicacion, Observaciones.
+
 ## REPORT DESIGN (every report)
 - The report will include a header with the church name and logo located to the right, and report title, department and report date and reported by located to the left, as well as a footer with the date and page number.
 - The report will display the asset details in a minimalist table format, with columns : Acquisition date, asset name,brand, model,Numero de Serie,Quantity,condition.
