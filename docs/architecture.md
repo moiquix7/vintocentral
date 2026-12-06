@@ -49,7 +49,7 @@ Rules that keep **high cohesion / low coupling**:
 | `assets` | `#/assets`, `#/assets/new`, `#/assets/new/easy` (Modo fácil), `#/assets/:id`, `#/assets/:id/edit` | read / `assets.write` |
 | `inventory` | `#/inventory` — inventory-taking grid (see below) | `assets.write` |
 | `catalogs` | `#/records` "Registros" (hub) and `#/records/:kind` — tipos de artículo (`assetTypes`), departments (stored as `categories`, with leader history) and locations (see below) | `catalogs.write`; delete: `catalogs.delete` (admin) |
-| `reports` | `#/reports` — two PDFs: *Informe de artículos* (optionally with the first photo of each asset) and *Informe de toma de inventario* | `reports.view` |
+| `reports` | `#/reports` — three PDFs: *Informe de artículos* (optionally with the first photo of each asset), *Informe de toma de inventario* and *Informe ACMS* (official "Inventario de equipos y otros" form) | `reports.view` |
 | `users` | `#/users` (list, filters, create / edit / deactivate) and `#/users/:uid` (detail) | `users.manage` |
 | `layout` | application shell (header, navigation, preferences) | — |
 
@@ -385,7 +385,7 @@ Every card with data to save is a step-by-step form (`shared/stepper.js`, compac
 
 ## PDF reports
 
-Two reports on `#/reports`, both with the same design (header, footer, minimalist table):
+Three reports on `#/reports`; the first two share the same design (header, footer, minimalist table):
 
 1. **Informe de artículos** — filters: tipo, departamento, ubicación, estado, disponibilidad,
    "Incluir fotos". Table and signatures below.
@@ -396,7 +396,35 @@ Two reports on `#/reports`, both with the same design (header, footer, minimalis
    Observaciones (reason + notes). **Two signatures**: the signed-in user (name printed under the line,
    "Responsable de la toma de inventario") and one left blank ("Nombre y firma").
 
-Common design (CLAUDE.md "REPORT DESIGN"); drawing helpers shared by both in `report-layout.js`:
+3. **Informe ACMS** (`acms-report.card.js` + `acms-report.model.js` + `acms-report.service.js`) — a
+   copy of the church's official paper form **"Inventario de equipos y otros"** (IASD logo left,
+   title centered, ACMS mark right), **A4 portrait**. Filled in with a 4-step form (`shared/stepper.js`,
+   inside the card):
+   1. **Iglesia y fecha** — *Iglesia/Grupo* (default `ACMS_REPORT.church`), *Distrito* (default
+      `ACMS_REPORT.district`) and *Al* (inventory as of; default today, printed "6 de diciembre de 2026").
+   2. **Artículos** — optional Departamento and Ubicación filters; live count and total cost. A
+      selection without articles cannot go on.
+   3. **Responsables** — up to 5 people (*Nombres y apellidos*, *Cargo en la iglesia*), all optional;
+      empty rows stay blank on the PDF to be filled in by hand.
+   4. **Voto y firmas** — *Registro de voto* (optional), *Fecha de inventario* (default = the *Al* date)
+      and the district pastor's name (optional). Button **Descargar PDF**.
+
+   PDF content, in the form's order: header; *Iglesia/Grupo*, *Distrito* and *Al* on dotted lines;
+   table **Cantidad, Descripción, Costo, Nº Serie, Ubicación, Observaciones** (bordered grid like the
+   paper form, at least 10 rows: blank rows are added for handwritten additions); **Total costos equipos
+   y otros** under the Costo column (last page only); *Personas responsables que efectuaron el
+   inventario* (Nº, Nombres y apellidos, Cargo en la iglesia, Firma — 5 rows); *Registro de voto*; and two
+   signature lines: *Fecha de inventario* and *VºBº Pastor Distrital*. Page footer as in the other reports.
+   - **Descripción** = name + brand / model when present; **Costo** = unit value × quantity
+     (`Bs. 1,234.50`; "—" when the article has no value); **Observaciones** = condition, the reason when
+     not available, and the notes.
+   - The ACMS mark is drawn as text unless `ACMS_REPORT.logo` names an image file (e.g.
+     `static/img/logo-acms.png`); a logo that cannot be loaded never stops the report.
+   - This report follows the official form instead of the common header and signatures below.
+   - Sanitising / validation (limits in `LIMITS.acmsReport`), rows, total and the date text are pure
+     helpers in `acms-report.model.js` (tested). Nothing is stored: the form only feeds the PDF.
+
+Common design (CLAUDE.md "REPORT DESIGN") of reports 1 and 2; drawing helpers shared by all in `report-layout.js`:
 
 - jsPDF + AutoTable are loaded from cdnjs only when a report is generated.
 - Design, A4 landscape, minimalist:

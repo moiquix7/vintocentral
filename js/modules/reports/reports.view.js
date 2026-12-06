@@ -1,7 +1,8 @@
 /**
- * Reports page: two PDFs, each in its own card with filters, a live count and a download button.
- *   1. Informe de artículos (report.service.js) — optionally with photos.
+ * Reports page: three PDFs, each in its own card.
+ *   1. Informe de artículos (report.service.js) — filters, live count, optionally with photos.
  *   2. Informe de toma de inventario (taking-report.service.js) — progress of the current round.
+ *   3. Informe ACMS (acms-report.card.js) — official form "Inventario de equipos y otros", step by step.
  */
 import { h, icon, inventoryLoader, mount, pageHeader } from '../../core/dom.js';
 import { session } from '../../core/session.js';
@@ -16,6 +17,7 @@ import { inventoryProgress, normalizeRoundStart } from '../inventory/inventory.m
 import { loadRoundStart } from '../inventory/inventory-round.store.js';
 import { generateAssetReportPdf } from './report.service.js';
 import { generateTakingReportPdf } from './taking-report.service.js';
+import { acmsReportCard } from './acms-report.card.js';
 
 const ALL_DEPARTMENTS = 'Todos los departamentos';
 
@@ -194,10 +196,12 @@ export async function render(container) {
   await Promise.all([assetStore.whenReady(), catalogsReady()]);
   const assetsCard = assetReportCard();
   const takingCard = takingReportCard();
-  mount(container, pageHeader('Reportes'), assetsCard.node, takingCard.node);
+  const acmsCard = acmsReportCard();
+  mount(container, pageHeader('Reportes'), assetsCard.node, takingCard.node, acmsCard.node);
   const refresh = () => {
     assetsCard.update();
     takingCard.update();
+    acmsCard.update();
   };
   refresh();
   return assetStore.subscribe(refresh);
