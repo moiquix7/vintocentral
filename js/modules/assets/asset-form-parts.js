@@ -3,7 +3,7 @@
  * (asset-form.view.js) and the senior-friendly "Modo fácil" (asset-easy.view.js).
  * - similarNames(): existing articles with a similar name, listed while typing (avoids duplicates).
  * - createPhotoState() / photoSection(): up to LIMITS.asset.photos photos, from the device or the camera,
- *   compressed before upload.
+ *   compressed before upload; the first one is the foto principal («Hacer principal» changes it).
  * - reviewBox(): "Revise antes de guardar" summary.
  * - defaultDepartment(), missingCatalogsNotice().
  */
@@ -16,7 +16,7 @@ import { isCameraSupported, takePhoto } from '../../shared/camera.js';
 import { formatNumber } from '../../shared/format.js';
 import { assetStore } from './asset.store.js';
 import { categoryStore, catalogLookups } from '../catalogs/catalog.store.js';
-import { sanitizePhotos, findSimilarAssets } from './asset.model.js';
+import { sanitizePhotos, findSimilarAssets, moveToFront } from './asset.model.js';
 import { availabilityBadge, conditionBadge } from './asset-ui.js';
 
 const L = LIMITS.asset;
@@ -88,35 +88,61 @@ export function similarNames(nameInput, excludeId) {
   return { node: box, dispose: () => clearTimeout(debounce) };
 }
 
-/** Photo state: existing (already in Storage) + new (local blobs with preview URLs). */
+/**
+ * Photo state: one ordered list of stored photos ({ photo }) and new ones ({ blob, previewUrl }).
+ * The first photo is the foto principal (CLAUDE.md "REGISTRAR ARTICULO" 4): the first one added, until
+ * the user picks another with «Hacer principal». The order is saved as is (photos[0] = principal).
+ */
 export function createPhotoState(existing) {
-  const kept = sanitizePhotos(existing);
+  let items = sanitizePhotos(existing).map((photo) => ({ photo }));
   const removed = [];
-  const added = []; // { blob, previewUrl }
+  let pending = Promise.resolve();
   return {
     get count() {
-      return kept.length + added.length;
+      return items.length;
     },
-    kept,
+    /** Read-only view for drawing: { src, isNew } in order (the first is the principal photo). */
+    get items() {
+      return items.map((item) => ({ src: item.photo ? item.photo.url : item.previewUrl, isNew: !item.photo }));
+    },
+    /** Stored photos taken out of the list (deleted from Storage after a successful save). */
     removed,
-    added,
-    removeKept(index) {
-      removed.push(...kept.splice(index, 1));
+    /** The photos to save, in order: stored ones as { path, url }, new ones as Blobs. */
+    ordered() {
+      return items.map((item) => item.photo ?? item.blob);
     },
-    removeAdded(index) {
-      const [item] = added.splice(index, 1);
-      if (item) URL.revokeObjectURL(item.previewUrl);
+    /** The new photos only, in order (a new article has no stored photos). */
+    newBlobs() {
+      return items.filter((item) => item.blob).map((item) => item.blob);
+    },
+    remove(index) {
+      const [item] = items.splice(index, 1);
+      if (!item) return;
+      if (item.photo) removed.push(item.photo);
+      else URL.revokeObjectURL(item.previewUrl);
+    },
+    /** «Hacer principal». */
+    makePrincipal(index) {
+      items = moveToFront(items, index);
     },
     add(blob) {
-      added.push({ blob, previewUrl: URL.createObjectURL(blob) });
+      items.push({ blob, previewUrl: URL.createObjectURL(blob) });
+    },
+    /** Photos still being processed (photoSection's queue). */
+    track(work) {
+      pending = work.catch(() => {});
+    },
+    /** Resolves when every selected photo has been processed: await it before saving. */
+    whenIdle() {
+      return pending;
     },
     dispose() {
-      added.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      items.forEach((item) => item.previewUrl && URL.revokeObjectURL(item.previewUrl));
     },
   };
 }
 
-/** Photo picker: gallery, camera, previews and «Quitar». */
+/** Photo picker: gallery, camera, previews, «Principal» / «Hacer principal» and «Quitar». */
 export function photoSection(photos) {
   const list = h('ul', { class: 'gallery gallery--edit' });
   const status = h('p', { class: 'hint', role: 'status' });
@@ -126,45 +152,80 @@ export function photoSection(photos) {
   // Without getUserMedia, mobile browsers still open the camera through the `capture` attribute.
   const captureInput = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'visually-hidden', tabindex: '-1', 'aria-hidden': 'true' });
 
+  /** Photos are processed one after another (a queue), so two quick selections never exceed the limit. */
+  let queue = Promise.resolve();
+  let busy = false;
+
   function draw() {
-    const full = photos.count >= L.photos;
-    status.textContent = `${photos.count} de ${L.photos} fotos.`;
-    chooseButton.disabled = full;
-    fileInput.disabled = full;
-    cameraButton.disabled = full;
-    captureInput.disabled = full;
-    const item = (src, label, onRemove) =>
-      h(
-        'li',
-        null,
-        h('img', { src, alt: label }),
-        h('button', { type: 'button', class: 'btn btn-danger btn-small', onclick: onRemove }, icon('trash'), 'Quitar'),
-      );
+    const blocked = busy || photos.count >= L.photos;
+    if (!busy) status.textContent = `${photos.count} de ${L.photos} fotos.`;
+    chooseButton.disabled = blocked;
+    fileInput.disabled = blocked;
+    cameraButton.disabled = blocked;
+    captureInput.disabled = blocked;
     mount(
       list,
-      photos.kept.map((p, i) => item(p.url, `Foto guardada ${i + 1}`, () => { photos.removeKept(i); draw(); })),
-      photos.added.map((p, i) => item(p.previewUrl, `Foto nueva ${i + 1}`, () => { photos.removeAdded(i); draw(); })),
+      photos.items.map(({ src, isNew }, index) => {
+        const principal = index === 0;
+        const label = `Foto ${index + 1}${isNew ? ' (nueva)' : ''}${principal ? ', principal' : ''}`;
+        return h(
+          'li',
+          { class: principal ? 'is-principal' : null },
+          h('div', { class: 'gallery-photo' }, h('img', { src, alt: label }), principal ? h('span', { class: 'badge badge--principal' }, icon('star'), 'Principal') : null),
+          principal
+            ? null
+            : h(
+                'button',
+                { type: 'button', class: 'btn btn-secondary btn-small', 'aria-label': `Hacer principal la foto ${index + 1}`, onclick: () => { photos.makePrincipal(index); draw(); } },
+                icon('star'),
+                'Hacer principal',
+              ),
+          h(
+            'button',
+            { type: 'button', class: 'btn btn-danger btn-small', 'aria-label': `Quitar la foto ${index + 1}`, onclick: () => { photos.remove(index); draw(); } },
+            icon('trash'),
+            'Quitar',
+          ),
+        );
+      }),
     );
   }
 
-  async function addBlobs(blobs) {
-    for (const blob of blobs) {
-      if (photos.count >= L.photos) {
-        notify.info(`Máximo ${L.photos} fotos por artículo.`);
-        break;
-      }
-      try {
-        mount(status, inventoryLoader({ label: 'Procesando foto…', size: 'small' }));
-        photos.add(await compressImage(blob));
-      } catch (error) {
-        handleError(error, 'photo');
-      }
-    }
+  async function processBlobs(blobs) {
+    busy = true;
     draw();
+    try {
+      for (const [index, blob] of blobs.entries()) {
+        if (photos.count >= L.photos) {
+          const skipped = blobs.length - index;
+          notify.info(`Máximo ${L.photos} fotos por artículo: ${skipped === 1 ? 'una foto no se agregó' : `${skipped} fotos no se agregaron`}.`);
+          break;
+        }
+        const label = blobs.length > 1 ? `Procesando foto ${index + 1} de ${blobs.length}…` : 'Procesando foto…';
+        mount(status, inventoryLoader({ label, size: 'small' }));
+        try {
+          photos.add(await compressImage(blob));
+        } catch (error) {
+          handleError(error, 'photo');
+        }
+      }
+    } finally {
+      busy = false;
+      draw();
+    }
+  }
+
+  /** Queues the photos (gallery, camera or the phone's camera app). */
+  function addBlobs(blobs) {
+    const list = blobs.filter(Boolean);
+    if (!list.length) return queue;
+    queue = queue.then(() => processBlobs(list));
+    photos.track(queue);
+    return queue;
   }
 
   const onFiles = (event) => {
-    addBlobs([...event.target.files]);
+    addBlobs([...(event.target.files ?? [])]);
     event.target.value = '';
   };
   fileInput.addEventListener('change', onFiles);
@@ -186,7 +247,7 @@ export function photoSection(photos) {
   return h(
     'div',
     { class: 'field--wide stack-tight' },
-    h('p', { class: 'hint' }, `Hasta ${L.photos} fotos. Se reducen automáticamente para ahorrar espacio.`),
+    h('p', { class: 'hint' }, `Hasta ${L.photos} fotos. Se reducen automáticamente para ahorrar espacio. La foto «Principal» es la que se muestra en listas y reportes; cámbiela con «Hacer principal».`),
     list,
     status,
     h('div', { class: 'button-row' }, chooseButton, fileInput, cameraButton, captureInput),

@@ -1,57 +1,70 @@
 /**
- * "Informe de artículos" PDF (common design in report-layout.js):
- *   table      — [Foto], Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie, Cantidad, Estado
+ * "Informe de artículos" PDF (common header, signatures and footer in report-layout.js), two formats:
+ *   Sin fotos — minimalist table: Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie, Cantidad, Estado,
+ *               Observaciones
+ *   Con fotos — one card per article (2 × 2 per page): a large photo (the foto principal) on the left,
+ *               name, description, observaciones, Marca, Modelo, Cantidad and Estado on the right
  *   signatures — Anciano del Departamento, Líder entrante, Líder saliente
- * Optionally includes the first photo of each asset: downloaded 4 at a time, cropped to a small
- * square JPEG and drawn in the first column. A photo (or the logo) that fails never stops the report.
+ * Photos are downloaded 4 at a time; a photo (or the logo) that fails never stops the report.
  */
-import { CONDITIONS } from '../../config/app-config.js';
-import { loadSquareThumbnail } from '../../shared/image.js';
+import { loadImageForPdf } from '../../shared/image.js';
 import { mapWithConcurrency } from '../../shared/async.js';
-import { formatDate, formatDateTime, formatNumber, todayIso } from '../../shared/format.js';
-import { baseTableOptions, drawFooters, drawHeader, drawSignatures, loadLogo, loadPdfLibrary, newDocument } from './report-layout.js';
+import { formatDateTime, todayIso } from '../../shared/format.js';
+import { baseTableOptions, COLORS, drawFooters, drawHeader, drawSignatures, loadLogo, loadPdfLibrary, newDocument, PAGE } from './report-layout.js';
+import {
+  buildCardFields,
+  buildReportRows,
+  CARD_REMARKS_LABEL,
+  layoutCards,
+  principalPhotoUrl,
+  REPORT_COLUMNS,
+  REPORT_FORMATS,
+  SIGNATURES,
+  shareLines,
+} from './asset-report.model.js';
 
 const REPORT_TITLE = 'Inventario de activos fijos';
-export const REPORT_COLUMNS = Object.freeze(['Fecha de adquisición', 'Artículo', 'Marca', 'Modelo', 'Nro. de serie', 'Cantidad', 'Estado']);
-export const SIGNATURES = Object.freeze(['Anciano del Departamento', 'Líder entrante', 'Líder saliente']);
+const DOWNLOADS = 4;
 
-const PHOTO = Object.freeze({ sizeMm: 16, cellMm: 19, columnMm: 20, downloads: 4 });
-
-const orDash = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '—');
-
-/** Table rows for the report (without the photo column), in REPORT_COLUMNS order. Pure helper. */
-export function buildReportRows(assets) {
-  return assets.map((asset) => [
-    asset.acquisitionDate ? formatDate(asset.acquisitionDate) : '—',
-    asset.name,
-    orDash(asset.brand),
-    orDash(asset.model),
-    orDash(asset.serialNumber),
-    formatNumber(asset.quantity),
-    CONDITIONS[asset.condition] ?? '—',
-  ]);
-}
+/** Card geometry in mm (A4 landscape): 2 columns, large photo frame, large print. */
+const CARD = Object.freeze({
+  columns: 2,
+  gap: 6,
+  height: 64,
+  padding: 4,
+  photoMm: 56,
+  textGap: 6,
+  titleSize: 15,
+  titleStep: 6.5,
+  titleLines: 2,
+  descriptionSize: 10.5,
+  descriptionStep: 4.8,
+  lineSize: 12,
+  lineStep: 6.5,
+  radius: 2,
+});
+const PHOTO_FILL = [246, 248, 246];
 
 /**
- * Downloads the first photo of every asset that has one.
+ * Downloads the foto principal of every asset that has one.
  * `blocked` counts downloads refused by the browser (missing CORS on the bucket).
- * @returns {Promise<{ images: Array<string|null>, failed: number, blocked: number, withPhoto: number }>}
+ * @returns {Promise<{ images: Array<{ data: string, ratio: number }|null>, failed: number, blocked: number, withPhoto: number }>}
  */
 async function collectPhotos(assets, onProgress) {
-  const withPhoto = assets.filter((asset) => asset.photos?.[0]?.url).length;
+  const urls = assets.map(principalPhotoUrl);
+  const withPhoto = urls.filter(Boolean).length;
   let done = 0;
   let failed = 0;
   let blocked = 0;
   onProgress?.(0, withPhoto);
-  const images = await mapWithConcurrency(assets, PHOTO.downloads, async (asset) => {
-    const url = asset.photos?.[0]?.url;
+  const images = await mapWithConcurrency(urls, DOWNLOADS, async (url, index) => {
     if (!url) return null;
     try {
-      return await loadSquareThumbnail(url);
+      return await loadImageForPdf(url);
     } catch (error) {
       failed += 1;
       if (error?.code === 'app/image-blocked') blocked += 1;
-      console.warn('[VintoCentral] report photo skipped', asset.id, error?.code, error?.cause ?? error);
+      console.warn('[VintoCentral] report photo skipped', assets[index]?.id, error?.code, error?.cause ?? error);
       return null;
     } finally {
       onProgress?.(++done, withPhoto);
@@ -60,17 +73,193 @@ async function collectPhotos(assets, onProgress) {
   return { images, failed, blocked, withPhoto };
 }
 
+/** "Sin fotos": the minimalist table. @returns {number} y under the table */
+function drawTable(pdf, assets, startY) {
+  const base = baseTableOptions(startY);
+  pdf.autoTable({
+    ...base,
+    head: [[...REPORT_COLUMNS]],
+    body: buildReportRows(assets),
+    columnStyles: {
+      0: { cellWidth: 29 },
+      1: { cellWidth: 'auto', fontStyle: 'bold' },
+      5: { halign: 'right', cellWidth: 18 },
+      6: { cellWidth: 24 },
+      7: { cellWidth: 60 },
+    },
+  });
+  return pdf.lastAutoTable.finalY;
+}
+
+/** One text line cut to `width` mm ("..." when it does not fit). */
+function fitLine(pdf, text, width) {
+  const [first, ...rest] = pdf.splitTextToSize(text, width);
+  return rest.length ? `${first.replace(/\s+$/, '')}...` : first;
+}
+
+/** The photo, whole (contain), centered in the square frame; or a soft placeholder text. */
+function drawPhoto(pdf, image, x, y, missingText) {
+  const size = CARD.photoMm;
+  pdf.setFillColor(...PHOTO_FILL);
+  pdf.rect(x, y, size, size, 'F');
+  if (image) {
+    const width = image.ratio >= 1 ? size : size * image.ratio;
+    const height = image.ratio >= 1 ? size / image.ratio : size;
+    try {
+      pdf.addImage(image.data, 'JPEG', x + (size - width) / 2, y + (size - height) / 2, width, height);
+      return;
+    } catch (error) {
+      console.warn('[VintoCentral] photo could not be drawn', error);
+    }
+  }
+  pdf.setFont(undefined, 'normal');
+  pdf.setFontSize(11);
+  pdf.setTextColor(...COLORS.muted);
+  pdf.text(missingText, x + size / 2, y + size / 2, { align: 'center', baseline: 'middle' });
+}
+
+/** Text cut to at most `max` lines of `width` mm; the last kept line ends in "..." when text was left out. */
+function clampLines(pdf, text, width, max) {
+  if (max <= 0 || !text) return [];
+  const lines = pdf.splitTextToSize(text, width);
+  if (lines.length <= max) return lines;
+  const kept = lines.slice(0, max);
+  kept[max - 1] = fitLine(pdf, `${lines[max - 1]} ${lines[max]}`, width);
+  return kept;
+}
+
+/**
+ * Observations paragraph: the bold label starts the first line, the text follows and wraps.
+ * @returns {string[]} the lines (the first one without the label), at most `max`
+ */
+function remarksLines(pdf, text, width, labelWidth, max) {
+  if (max <= 0 || !text) return [];
+  // Room for the label on the first line: wrap as if the label were part of the text.
+  const placeholder = '\u00a0'.repeat(Math.ceil(labelWidth / Math.max(pdf.getTextWidth('\u00a0'), 0.1)));
+  const lines = clampLines(pdf, `${placeholder}${text}`, width, max);
+  if (lines.length) lines[0] = lines[0].replace(/^\u00a0+/, '');
+  return lines;
+}
+
+/**
+ * One card: frame, photo on the left; on the right the name (top), the description and the observations
+ * (sharing the lines that fit) and Marca / Modelo / Cantidad / Estado anchored to the bottom.
+ */
+function drawCard(pdf, asset, image, missingText, { x, y, width }) {
+  pdf.setDrawColor(...COLORS.rule);
+  pdf.setLineWidth(0.3);
+  pdf.roundedRect(x, y, width, CARD.height, CARD.radius, CARD.radius, 'S');
+
+  const photoX = x + CARD.padding;
+  const photoY = y + (CARD.height - CARD.photoMm) / 2;
+  drawPhoto(pdf, image, photoX, photoY, missingText);
+
+  const textX = photoX + CARD.photoMm + CARD.textGap;
+  const textWidth = x + width - CARD.padding - textX;
+  const { title, description, remarks, lines } = buildCardFields(asset);
+
+  // Name
+  pdf.setFont(undefined, 'bold');
+  pdf.setFontSize(CARD.titleSize);
+  pdf.setTextColor(...COLORS.primary);
+  const titleLines = clampLines(pdf, title, textWidth, CARD.titleLines);
+  const titleTop = photoY + 6;
+  titleLines.forEach((line, index) => pdf.text(line, textX, titleTop + index * CARD.titleStep));
+  const titleBottom = titleTop + (titleLines.length - 1) * CARD.titleStep;
+
+  // Details, anchored to the bottom of the photo frame
+  const detailsTop = photoY + CARD.photoMm - 1.5 - (lines.length - 1) * CARD.lineStep;
+
+  // Description and observations share the space left between the name and the details.
+  const middleTop = titleBottom + 5.5;
+  const room = detailsTop - 6 - middleTop;
+  const middleLines = room >= 0 ? Math.floor(room / CARD.descriptionStep) + 1 : 0;
+  pdf.setFontSize(CARD.descriptionSize);
+  pdf.setFont(undefined, 'bold');
+  const labelText = `${CARD_REMARKS_LABEL} `;
+  const labelWidth = pdf.getTextWidth(labelText);
+  pdf.setFont(undefined, 'normal');
+  const needs = [
+    description ? pdf.splitTextToSize(description, textWidth).length : 0,
+    remarks ? remarksLines(pdf, remarks, textWidth, labelWidth, Infinity).length : 0,
+  ];
+  const [descriptionCount, remarksCount] = shareLines(middleLines, needs);
+
+  let lineY = middleTop;
+  pdf.setTextColor(...COLORS.text);
+  clampLines(pdf, description, textWidth, descriptionCount).forEach((line) => {
+    pdf.text(line, textX, lineY);
+    lineY += CARD.descriptionStep;
+  });
+  remarksLines(pdf, remarks, textWidth, labelWidth, remarksCount).forEach((line, index) => {
+    if (index === 0) {
+      pdf.setFont(undefined, 'bold');
+      pdf.setTextColor(...COLORS.muted);
+      pdf.text(labelText, textX, lineY);
+      pdf.setFont(undefined, 'normal');
+      pdf.setTextColor(...COLORS.text);
+      pdf.text(line, textX + labelWidth, lineY);
+    } else {
+      pdf.text(line, textX, lineY);
+    }
+    lineY += CARD.descriptionStep;
+  });
+
+  lines.forEach(([label, value], index) => {
+    const lineY = detailsTop + index * CARD.lineStep;
+    pdf.setFont(undefined, 'normal');
+    pdf.setFontSize(CARD.lineSize);
+    pdf.setTextColor(...COLORS.muted);
+    const labelText = `${label}: `;
+    pdf.text(labelText, textX, lineY);
+    const labelWidth = pdf.getTextWidth(labelText);
+    pdf.setFont(undefined, 'bold');
+    pdf.setTextColor(...COLORS.text);
+    pdf.text(fitLine(pdf, value, textWidth - labelWidth), textX + labelWidth, lineY);
+  });
+}
+
+/** "Con fotos": the cards, 2 × 2 per page. @returns {number} y under the last card */
+function drawCards(pdf, assets, images, startY) {
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const cardWidth = (pageWidth - PAGE.margin * 2 - CARD.gap * (CARD.columns - 1)) / CARD.columns;
+  const slots = layoutCards(assets.length, {
+    columns: CARD.columns,
+    cardWidth,
+    cardHeight: CARD.height,
+    gap: CARD.gap,
+    left: PAGE.margin,
+    top: PAGE.margin,
+    firstTop: startY,
+    bottom: pageHeight - PAGE.margin - PAGE.footerY - 2,
+  });
+  let page = 0;
+  slots.forEach((slot, index) => {
+    while (page < slot.page) {
+      pdf.addPage();
+      page += 1;
+    }
+    // An article with a photo that could not be downloaded says so; one without photos says "Sin foto".
+    const missingText = principalPhotoUrl(assets[index]) ? 'Foto no disponible' : 'Sin foto';
+    drawCard(pdf, assets[index], images[index], missingText, { x: slot.x, y: slot.y, width: cardWidth });
+  });
+  const lastSlot = slots[slots.length - 1];
+  return lastSlot ? lastSlot.y + CARD.height : startY;
+}
+
 /**
  * @param {{
  *   assets: object[], department: string, filterSummary: string, generatedBy: string,
- *   includePhotos?: boolean, onProgress?: (done: number, total: number) => void
+ *   format?: 'cards'|'table', onProgress?: (done: number, total: number) => void
  * }} input
  *   department: department name, or "Todos los departamentos"; filterSummary: the other filters ('' = none)
  * @returns {Promise<{ failedPhotos: number, blockedPhotos: number, totalPhotos: number }>}
  */
-export async function generateAssetReportPdf({ assets, department, filterSummary, generatedBy, includePhotos = false, onProgress }) {
+export async function generateAssetReportPdf({ assets, department, filterSummary, generatedBy, format = REPORT_FORMATS.table, onProgress }) {
+  const withCards = format === REPORT_FORMATS.cards;
   const jsPDF = await loadPdfLibrary();
-  const photos = includePhotos ? await collectPhotos(assets, onProgress) : { images: [], failed: 0, blocked: 0, withPhoto: 0 };
+  const photos = withCards ? await collectPhotos(assets, onProgress) : { images: [], failed: 0, blocked: 0, withPhoto: 0 };
   const logo = await loadLogo();
 
   const pdf = newDocument(jsPDF);
@@ -82,41 +271,9 @@ export async function generateAssetReportPdf({ assets, department, filterSummary
     logo,
   });
 
-  const head = [...REPORT_COLUMNS];
-  let body = buildReportRows(assets);
-  const offset = includePhotos ? 1 : 0;
-  if (includePhotos) {
-    head.unshift('Foto');
-    body = body.map((row, index) => [photos.images[index] ? '' : '—', ...row]);
-  }
+  const contentBottom = withCards ? drawCards(pdf, assets, photos.images, headerBottom + 6) : drawTable(pdf, assets, headerBottom + 5);
 
-  const base = baseTableOptions(headerBottom + 5);
-  pdf.autoTable({
-    ...base,
-    head: [head],
-    body,
-    styles: { ...base.styles, minCellHeight: includePhotos ? PHOTO.cellMm : 0 },
-    columnStyles: {
-      ...(includePhotos ? { 0: { cellWidth: PHOTO.columnMm, halign: 'center' } } : {}),
-      [0 + offset]: { cellWidth: 30 },
-      [1 + offset]: { cellWidth: 'auto', fontStyle: 'bold' },
-      [5 + offset]: { halign: 'right', cellWidth: 20 },
-    },
-    didDrawCell: (data) => {
-      if (!includePhotos || data.section !== 'body' || data.column.index !== 0) return;
-      const image = photos.images[data.row.index];
-      if (!image) return;
-      const x = data.cell.x + (data.cell.width - PHOTO.sizeMm) / 2;
-      const y = data.cell.y + (data.cell.height - PHOTO.sizeMm) / 2;
-      try {
-        pdf.addImage(image, 'JPEG', x, y, PHOTO.sizeMm, PHOTO.sizeMm);
-      } catch (error) {
-        console.warn('[VintoCentral] photo could not be drawn', error);
-      }
-    },
-  });
-
-  drawSignatures(pdf, pdf.lastAutoTable.finalY, SIGNATURES.map((label) => ({ label })));
+  drawSignatures(pdf, contentBottom, SIGNATURES.map((label) => ({ label })));
   drawFooters(pdf, formatDateTime(new Date()));
 
   pdf.save(`inventario-${todayIso()}.pdf`);

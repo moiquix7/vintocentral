@@ -7,7 +7,7 @@
  */
 import { AVAILABILITY, CONDITIONS, PROPOSED_ACTIONS } from '../../config/app-config.js';
 import { formatDate, formatDateTime, formatNumber, todayIso } from '../../shared/format.js';
-import { availabilityOf, isUnavailable, proposedActionOf } from '../assets/asset.model.js';
+import { availabilityOf, proposedActionOf, remarkLines } from '../assets/asset.model.js';
 import { inventoryProgress, isChecked, proposedActionCounts } from '../inventory/inventory.model.js';
 import { COLORS, PAGE, baseTableOptions, drawFooters, drawHeader, drawSignatures, loadLogo, loadPdfLibrary, newDocument } from './report-layout.js';
 
@@ -33,8 +33,7 @@ function proposalText(asset) {
 
 /** "Motivo: …" (only while not available) and the notes, one per line, or "—". */
 function remarksText(asset) {
-  const reason = isUnavailable(availabilityOf(asset)) ? text(asset.unavailableReason) : '';
-  return [reason ? `Motivo: ${reason}` : '', text(asset.notes)].filter(Boolean).join('\n') || '—';
+  return remarkLines(asset).join('\n') || '—';
 }
 
 /**

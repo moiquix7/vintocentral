@@ -25,10 +25,12 @@ import { COLLECTIONS, LIMITS } from '../../config/app-config.js';
 import {
   sanitizeAsset,
   validateAsset,
+  mergeUploadedPhotos,
   sanitizePhotos,
   sanitizeInventoryUpdate,
   validateInventoryUpdate,
   findDuplicateAsset,
+  writerName,
 } from './asset.model.js';
 import { assetStore } from './asset.store.js';
 import { catalogLookups } from '../catalogs/catalog.store.js';
@@ -60,6 +62,11 @@ function checkPhotoCount(count) {
   if (count > LIMITS.asset.photos) {
     throw new AppError(`Máximo ${LIMITS.asset.photos} fotos por artículo.`, { code: 'app/photo-limit' });
   }
+}
+
+/** Stamps of every article write: when, who (uid, checked by the rules) and who (name, for the home page). */
+function writeStamp() {
+  return { updatedAt: serverTimestamp(), updatedBy: session.user.uid, updatedByName: writerName(session.profile?.displayName) };
 }
 
 /** Who is writing, for the history entry. */
@@ -112,7 +119,7 @@ export async function getAsset(id) {
 
 /**
  * @param {object} input raw form values
- * @param {Blob[]} newPhotos compressed JPEG blobs
+ * @param {Blob[]} newPhotos compressed JPEG blobs, in order (the first is the foto principal)
  * @returns {Promise<string>} new asset id
  */
 export async function createAsset(input, newPhotos = []) {
@@ -129,8 +136,7 @@ export async function createAsset(input, newPhotos = []) {
       photos,
       createdAt: serverTimestamp(),
       createdBy: uid,
-      updatedAt: serverTimestamp(),
-      updatedBy: uid,
+      ...writeStamp(),
     });
     addHistoryToBatch(batch, { assetId: reference.id, assetName: asset.name, action: 'create', changes: [], ...author() });
     await batch.commit();
@@ -144,20 +150,22 @@ export async function createAsset(input, newPhotos = []) {
 /**
  * @param {string} id
  * @param {object} input raw form values
- * @param {{ keptPhotos: Array<{path: string, url: string}>, removedPhotos: Array<{path: string}>, newPhotos: Blob[] }} photoChanges
+ * @param {{ photos: Array<Blob|{path: string, url: string}>, removedPhotos: Array<{path: string}> }} photoChanges
+ *   photos: the article's photos in the order chosen in the form (the first is the foto principal):
+ *   stored ones as { path, url }, new ones as compressed JPEG Blobs (uploaded here)
  */
-export async function updateAsset(id, input, { keptPhotos = [], removedPhotos = [], newPhotos = [] } = {}) {
+export async function updateAsset(id, input, { photos = [], removedPhotos = [] } = {}) {
   const asset = prepare(input, id);
-  const kept = sanitizePhotos(keptPhotos);
-  checkPhotoCount(kept.length + newPhotos.length);
+  checkPhotoCount(photos.length);
+  const newPhotos = photos.filter((photo) => photo instanceof Blob);
   let uploaded = [];
   try {
     const before = await requireAsset(id);
     uploaded = await uploadAll(id, newPhotos);
-    const data = { ...asset, photos: [...kept, ...uploaded] };
+    const data = { ...asset, photos: mergeUploadedPhotos(photos, uploaded) };
     const changes = diffAssets(before, data, catalogLookups);
     const batch = writeBatch(db);
-    batch.update(doc(db, COLLECTIONS.assets, id), { ...data, updatedAt: serverTimestamp(), updatedBy: session.user.uid });
+    batch.update(doc(db, COLLECTIONS.assets, id), { ...data, ...writeStamp() });
     // Saving without real changes is not worth a history entry.
     if (changes.length) addHistoryToBatch(batch, { assetId: id, assetName: asset.name, action: 'update', changes, ...author() });
     await batch.commit();
@@ -184,8 +192,7 @@ export async function checkAsset(id, input) {
     batch.update(doc(db, COLLECTIONS.assets, id), {
       ...update,
       checkedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      updatedBy: session.user.uid,
+      ...writeStamp(),
     });
     // Logged even without changes: "verified on this date by this person" is itself worth auditing.
     const changes = diffAssets(before, update, catalogLookups);
@@ -206,7 +213,7 @@ export async function uncheckAsset(id) {
     const before = await requireAsset(id);
     if (!before.checkedAt) throw new AppError('Este artículo no está verificado.', { code: 'app/not-checked' });
     const batch = writeBatch(db);
-    batch.update(doc(db, COLLECTIONS.assets, id), { checkedAt: deleteField(), updatedAt: serverTimestamp(), updatedBy: session.user.uid });
+    batch.update(doc(db, COLLECTIONS.assets, id), { checkedAt: deleteField(), ...writeStamp() });
     addHistoryToBatch(batch, { assetId: id, assetName: before.name, action: 'uncheck', changes: [uncheckChange(before)], ...author() });
     await batch.commit();
   } catch (error) {
@@ -229,7 +236,7 @@ export async function removeAssetPhoto(id, path) {
     if (!removed) throw new AppError('La foto ya no existe en este artículo.', { code: 'app/not-found' });
     const data = { photos: photos.filter((photo) => photo.path !== path) };
     const batch = writeBatch(db);
-    batch.update(doc(db, COLLECTIONS.assets, id), { ...data, updatedAt: serverTimestamp(), updatedBy: session.user.uid });
+    batch.update(doc(db, COLLECTIONS.assets, id), { ...data, ...writeStamp() });
     addHistoryToBatch(batch, { assetId: id, assetName: before.name, action: 'update', changes: diffAssets(before, data, catalogLookups), ...author() });
     await batch.commit();
   } catch (error) {

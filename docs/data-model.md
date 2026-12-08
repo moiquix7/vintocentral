@@ -1,7 +1,7 @@
 # Data model (Firestore + Storage)
 
 All collections are top level. Every write stamps `updatedAt` (server time) and `updatedBy` (uid);
-the security rules verify both.
+the security rules verify both. Article writes also stamp `updatedByName` (see `assets`).
 
 ## Terminology ↔ technical names
 
@@ -90,7 +90,8 @@ Login lookup index: lets people sign in with a username instead of their email.
 | `quantity` | int | 1 – 100 000 |
 | `proposedAction` | string | optional — action proposed in the inventory-taking: `''` (none) \| `dispose` \| `repair` \| `replace` \| `donate` \| `sell` (Colocar de baja, Reparar, Reemplazar, Donar, Vender) |
 | `proposedActionNote` | string | 0–200, optional — comment about the proposed action (may be written without choosing an action) |
-| `photos` | `{ path, url }[]` | max 4 |
+| `photos` | `{ path, url }[]` | max 4 — **the first one is the *foto principal*** (default photo: list thumbnail, home, PDF cards). No extra field: *Hacer principal* moves the photo to the front of the array |
+| `updatedByName` | string | 1–80, optional (articles written before it existed) — display name of whoever made the last write (register, edit, verification, photo removal). Shown as **quién** in *Últimos movimientos* on the home page: viewers cannot read `users`. The app always writes it |
 | `checkedAt` | timestamp | optional — last time the article was verified in an inventory-taking (`#/inventory`). The rules only accept the current server time when it changes, or its removal (*Deshacer verificación*) |
 | `createdAt`, `createdBy`, `updatedAt`, `updatedBy` | | stamps |
 

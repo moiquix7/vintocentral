@@ -186,14 +186,11 @@ export async function render(container, { params }) {
       stepper.form,
       stepper.submitButton,
       async () => {
+        await photos.whenIdle(); // a photo still being processed is saved too
         if (editing) {
-          await updateAsset(asset.id, input, {
-            keptPhotos: photos.kept,
-            removedPhotos: photos.removed,
-            newPhotos: photos.added.map((p) => p.blob),
-          });
+          await updateAsset(asset.id, input, { photos: photos.ordered(), removedPhotos: photos.removed });
         } else {
-          savedId = await createAsset(input, photos.added.map((p) => p.blob));
+          savedId = await createAsset(input, photos.newBlobs());
         }
       },
       'Guardando…',

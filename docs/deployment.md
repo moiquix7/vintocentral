@@ -64,7 +64,7 @@ Whenever `firestore.rules` or `storage.rules` change, publish them again (CLI or
 
 `<img>` tags can show Storage photos without CORS, but the PDF report has to *download* each photo
 (`fetch`), and Firebase Storage only allows that when the bucket has a CORS policy. Without it the
-report comes out with "—" instead of photos and the app says CORS is missing.
+report comes out with "Foto no disponible" instead of photos and the app says CORS is missing.
 
 1. Open https://console.cloud.google.com/?project=db-vintocentral (same Google account as Firebase).
 2. Click the **Activate Cloud Shell** button (`>_`, top right) and wait for the terminal.

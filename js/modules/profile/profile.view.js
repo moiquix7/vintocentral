@@ -68,7 +68,7 @@ function photoEditor(profile) {
       return;
     }
     try {
-      await useFile(await takePhoto());
+      await useFile(await takePhoto({ facing: 'user' }));
     } catch (error) {
       handleError(error, 'camera');
     }

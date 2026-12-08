@@ -1,7 +1,8 @@
 /**
  * Home page "Inicio" (#/home, every role): overview indicators (articles, units, by category, by
  * location) and "Últimos movimientos", a vertical timeline of the last 10 articles added or updated,
- * in chronological order, with links to view them and, with permission, to edit them.
+ * from the newest change to the oldest: cuándo, qué, quién y dónde (one icon per line), with links to
+ * view them and, with permission, to edit them.
  * Everything comes from the in-memory stores: no extra reads.
  */
 import { h, icon, mount, pageHeader } from '../../core/dom.js';
@@ -11,9 +12,14 @@ import { CATALOG_STORES, catalogLookups, catalogsReady } from '../catalogs/catal
 import { computeStats } from '../dashboard/dashboard.stats.js';
 import { barList, kpi } from '../../shared/charts.js';
 import { formatDateTime, formatNumber } from '../../shared/format.js';
-import { ACTIVITY, RECENT_COUNT, recentActivity } from './home.model.js';
+import { ACTIVITY, RECENT_COUNT, recentActivity, writerOf } from './home.model.js';
 
-function activityItem({ asset, at, activity }, isLatest, canWrite) {
+/** One line of the timeline point: an icon and its text, with a hidden label for screen readers. */
+function infoLine(iconName, label, ...content) {
+  return h('p', { class: 'timeline-line' }, icon(iconName), h('span', { class: 'visually-hidden' }, `${label}: `), ...content);
+}
+
+function activityItem({ asset, at, activity }, isLatest, canWrite, me) {
   const href = `#/assets/${encodeURIComponent(asset.id)}`;
   return h(
     'li',
@@ -21,12 +27,13 @@ function activityItem({ asset, at, activity }, isLatest, canWrite) {
     h(
       'p',
       { class: 'timeline-head' },
-      h('time', { datetime: new Date(at).toISOString() }, formatDateTime(new Date(at))),
       h('span', { class: `badge badge--activity-${activity}` }, ACTIVITY[activity]),
       isLatest ? h('span', { class: 'badge badge--latest' }, 'Lo más reciente') : null,
     ),
     h('p', { class: 'timeline-asset' }, h('a', { href, class: 'row-link' }, asset.name)),
-    h('p', { class: 'muted timeline-meta' }, `${catalogLookups.typeName(asset.typeId)} · ${catalogLookups.locationName(asset.locationId)}`),
+    infoLine('clock', 'Cuándo', h('time', { datetime: new Date(at).toISOString() }, formatDateTime(new Date(at)))),
+    infoLine('user', 'Quién', h('span', { class: 'timeline-who' }, writerOf(asset, me))),
+    infoLine('pin', 'Dónde', `${catalogLookups.locationName(asset.locationId)} · ${catalogLookups.typeName(asset.typeId)}`),
     h(
       'div',
       { class: 'button-row timeline-actions' },
@@ -40,13 +47,14 @@ function activityItem({ asset, at, activity }, isLatest, canWrite) {
 
 function recentSection(assets, canWrite) {
   const recent = recentActivity(assets, RECENT_COUNT);
+  const me = { uid: session.user?.uid, name: session.profile?.displayName };
   return h(
     'section',
     { class: 'card', 'aria-labelledby': 'recent-title' },
     h('h2', { id: 'recent-title' }, 'Últimos movimientos'),
-    h('p', { class: 'hint' }, `Los ${RECENT_COUNT} artículos registrados o modificados más recientemente, en orden cronológico: lo más reciente queda al final.`),
+    h('p', { class: 'hint' }, `Los últimos ${RECENT_COUNT} cambios, del más nuevo al más antiguo.`),
     recent.length
-      ? h('ol', { class: 'timeline' }, recent.map((item, index) => activityItem(item, index === recent.length - 1, canWrite)))
+      ? h('ol', { class: 'timeline' }, recent.map((item, index) => activityItem(item, index === 0, canWrite, me)))
       : h('p', { class: 'muted' }, 'Todavía no hay artículos registrados.'),
   );
 }

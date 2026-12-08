@@ -1,6 +1,6 @@
 /**
  * "Informe ACMS" PDF: a copy of the official paper form "Inventario de equipos y otros", A4 portrait.
- *   header      — IASD logo + "Iglesia Adventista del Séptimo Día" (left), title (center), ACMS mark (right)
+ *   header      — IASD symbol + "Iglesia Adventista del Séptimo Día" (left), title (center), ACMS logo (right)
  *   fields      — Iglesia/Grupo, Distrito and "Al:" on dotted lines (+ a muted line with the filters, if any)
  *   table       — Cantidad, Descripción, Costo, Nº Serie, Ubicación, Observaciones + "Total costos equipos y otros"
  *   people      — Personas responsables que efectuaron el inventario (Nº, nombres, cargo, firma)
@@ -23,8 +23,9 @@ import {
 } from './acms-report.model.js';
 
 /** Navy lines and a soft blue-grey header, like the printed form. */
-const FORM = Object.freeze({ ink: [38, 56, 110], line: [70, 86, 140], headFill: [218, 224, 238], white: [255, 255, 255] });
-const LOGO_MM = Object.freeze({ iasd: 12, acms: 10 });
+const FORM = Object.freeze({ ink: [38, 56, 110], line: [70, 86, 140], headFill: [218, 224, 238] });
+/** Logo heights in mm (the width follows each image's aspect ratio). */
+const LOGO_MM = Object.freeze({ iasd: 12, acms: 11 });
 /** Height kept free after the article table for the people table, the vote and the signatures. */
 const CLOSING_BLOCK_MM = 100;
 
@@ -59,7 +60,7 @@ function drawHeader(pdf, logos) {
 
   if (logos.acms) {
     const width = LOGO_MM.acms * logos.acms.ratio;
-    pdf.addImage(logos.acms.data, 'PNG', right - width, 10, width, LOGO_MM.acms);
+    pdf.addImage(logos.acms.data, 'PNG', right - width, 9.5, width, LOGO_MM.acms);
   } else {
     pdf.setFontSize(13);
     pdf.text('ACMS', right, 17, { align: 'right' });
@@ -101,7 +102,8 @@ function drawFormFields(pdf, form, filterSummary) {
 
 function drawArticleTable(pdf, startY, assets, lookups) {
   const base = tableOptions(startY);
-  const noBorder = { lineWidth: 0, fillColor: FORM.white };
+  // No border and NO fill: a white fill would paint over the bottom line of the last row.
+  const noBorder = { lineWidth: 0, fillColor: false };
   pdf.autoTable({
     ...base,
     head: [ACMS_COLUMNS.map((column) => column.toUpperCase())],
@@ -112,7 +114,7 @@ function drawArticleTable(pdf, startY, assets, lookups) {
       { content: '', colSpan: 3, styles: noBorder },
     ]],
     showFoot: 'lastPage',
-    footStyles: { textColor: FORM.ink, fontStyle: 'bold', fontSize: 8, fillColor: FORM.white },
+    footStyles: { textColor: FORM.ink, fontStyle: 'bold', fontSize: 8, fillColor: false },
     columnStyles: {
       0: { cellWidth: 20, halign: 'center' },
       1: { cellWidth: 'auto' },
@@ -171,7 +173,7 @@ function drawClosing(pdf, top, form) {
  */
 export async function generateAcmsReportPdf({ assets, form, filterSummary, lookups }) {
   const jsPDF = await loadPdfLibrary();
-  const [iasd, acms] = await Promise.all([loadLogo(), loadLogo(ACMS_REPORT.logo)]);
+  const [iasd, acms] = await Promise.all([loadLogo(ACMS_REPORT.iasdLogo), loadLogo(ACMS_REPORT.logo)]);
 
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   drawHeader(pdf, { iasd, acms });

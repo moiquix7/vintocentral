@@ -119,11 +119,12 @@ service cloud.firestore {
     // registered before they existed must still be editable. The app always writes typeId and availability.
     // brand, model, serialNumber (Marca, Modelo, Nro. de serie), builtIn (Empotrado) and insured (Asegurado)
     // are optional for the same reason, and so are proposedAction / proposedActionNote (inventory-taking).
+    // updatedByName (display name of the last writer, shown on the home page) is optional for the same reason.
     function validAsset(data) {
       return data.keys().hasOnly(['code', 'name', 'description', 'brand', 'model', 'serialNumber', 'builtIn', 'insured', 'typeId', 'categoryId', 'locationId', 'condition',
                                   'availability', 'unavailableReason', 'notes', 'proposedAction', 'proposedActionNote',
                                   'tags', 'acquisitionDate', 'value', 'quantity', 'photos', 'checkedAt',
-                                  'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+                                  'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'updatedByName'])
         && data.keys().hasAll(['code', 'name', 'description', 'categoryId', 'locationId', 'condition',
                                'tags', 'acquisitionDate', 'value', 'quantity', 'photos',
                                'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
@@ -145,6 +146,7 @@ service cloud.firestore {
         && (!('proposedAction' in data) || data.proposedAction in ['', 'dispose', 'repair', 'replace', 'donate', 'sell'])
         && (!('proposedActionNote' in data) || isText(data.proposedActionNote, 0, 200))
         && (!('checkedAt' in data) || data.checkedAt is timestamp)
+        && (!('updatedByName' in data) || isText(data.updatedByName, 1, 80))
         && data.tags is list && data.tags.size() <= 10
         && isText(data.acquisitionDate, 0, 10)
         && data.value is number && data.value >= 0 && data.value <= 1000000000
