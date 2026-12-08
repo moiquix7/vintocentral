@@ -28,9 +28,24 @@ export function activityOf(asset) {
   return 'updated';
 }
 
+export const UNKNOWN_WRITER = 'Sin registro';
+
 /**
- * The `count` most recently added or updated articles, in chronological order (oldest first,
- * the most recent last). Articles without any date are ignored.
+ * Who made the article's latest write ("quién"): the name stamped on it (`updatedByName`); for articles
+ * written before that field existed, the signed-in user's own name when the uid matches; else UNKNOWN_WRITER.
+ * @param {{ uid?: string, name?: string }} [me] the signed-in user
+ */
+export function writerOf(asset, me = {}) {
+  const stamped = typeof asset?.updatedByName === 'string' ? asset.updatedByName.trim() : '';
+  if (stamped) return stamped;
+  const writer = asset?.updatedBy ?? asset?.createdBy;
+  if (writer && writer === me.uid && me.name) return me.name;
+  return UNKNOWN_WRITER;
+}
+
+/**
+ * The `count` most recently added or updated articles, in chronological order from the newest
+ * change to the oldest (the most recent first). Articles without any date are ignored.
  * @returns {Array<{ asset: object, at: number, activity: 'created' | 'updated' | 'checked' }>}
  */
 export function recentActivity(assets, count = RECENT_COUNT) {
@@ -39,6 +54,5 @@ export function recentActivity(assets, count = RECENT_COUNT) {
     .filter((item) => item.at !== null)
     .sort((a, b) => b.at - a.at)
     .slice(0, count)
-    .reverse()
     .map((item) => ({ ...item, activity: activityOf(item.asset) }));
 }

@@ -170,7 +170,8 @@ export async function render(container) {
           stepper.form,
           stepper.submitButton,
           async () => {
-            savedId = await createAsset(input, photos.added.map((p) => p.blob));
+            await photos.whenIdle(); // a photo still being processed is saved too
+            savedId = await createAsset(input, photos.newBlobs());
           },
           'Registrando…',
           { onInvalid: stepper.revealErrors },

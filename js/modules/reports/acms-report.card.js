@@ -85,7 +85,7 @@ export function acmsReportCard() {
       nodes: h(
         'div',
         { class: 'form-grid field--wide' },
-        field({ label: 'Iglesia/Grupo', name: 'church', control: church, required: true }),
+        field({ label: 'Iglesia', name: 'church', control: church, required: true }),
         field({ label: 'Distrito', name: 'district', control: district, required: true }),
         field({ label: 'Inventario al', name: 'asOf', control: asOf, required: true, hint: 'Se imprime como «Al: 6 de diciembre de 2026».' }),
       ),
@@ -159,16 +159,6 @@ export function acmsReportCard() {
   }
   [category, place].forEach((control) => control.addEventListener('change', update));
 
-  const node = h(
-    'section',
-    { class: 'card stack' },
-    h('h2', null, 'Informe ACMS (PDF)'),
-    h(
-      'p',
-      { class: 'muted' },
-      'El formulario oficial «Inventario de equipos y otros»: iglesia, distrito y fecha; una tabla con cantidad, descripción, costo, nro. de serie, ubicación y observaciones, con el total de costos; las personas responsables del inventario, el registro de voto y las firmas.',
-    ),
-    stepper.form,
-  );
+  const node = h('section', { class: 'card stack' }, stepper.form);
   return { node, update };
 }

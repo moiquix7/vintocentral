@@ -33,6 +33,7 @@ A web developer senior with 25 years the experience.
  - if the route does not exist, make callback to the login page.
  - build a yml file to deploy the application in github page, and configure the firebase.json file to allow the SPA to work properly.
 - all forms must be autoresponsive, with a stepper form, and wizard-style navigation, with clear instructions and progress indicators.
+- less text, more icons, and clear instructions for each step of the process.
 
 ## Architecture
 modular architecture
@@ -96,8 +97,8 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 
 ### HOME PAGE
 - The home page will provide an overview of the inventory status, including key indicators such as total assets, assets by category, and assets by location. 
-- DISPLAY in a chronological graph order (eye-friendly) the last 10 assets that have been added or updated, with links to view their details and edit them (if the user has the appropriate permissions). 
-
+- DISPLAY in a chronological graph order (eye-friendly) the last 10 assets that have been added or updated, with links to view their details and edit them (if the user has the appropriate permissions) from newest change until oldest change. 
+- display who,when, what and where the last 10 assets were added or updated, with links to view their details and edit them (if the user has the appropriate permissions) from newest change until oldest change.
 
 
 ### DASHBOARD PAGE
@@ -157,27 +158,33 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 1. The registrar articulo page will allow users to create a new asset by entering its name, description, category, department, location, condition, availability, and any associated images or documents.
 2. The page will populate the department by default with the department of the user who is creating the asset, but will allow users to change it if they have the appropriate permissions.
 3. The page will provide options to upload images or documents associated with the asset, and will automatically compress the images before uploading them to Firebase Storage.
-4. The fields will have validation rules to ensure that the data entered is valid and complete, and will provide error messages if any required fields are missing or invalid.
-5. The page will provide a save button to submit the new asset to the database, and will redirect the user back to the articulos page after the asset has been successfully created.
-6. when the user is typing the name of the asset, the system will display a dropdown list of possible matches based on the existing assets in the database. and will be able to select one of the matches to confirm if exists.
-7. the save event will be controlled, and if the asset already exists, the system will display a message to let the user know that the asset already exists and will not allow them to create a duplicate record.
-8. Fields to fill: Code, name, description,category (tipo articulo),brand,model,Nro Serie,"Empotrado" (checkbox),"Asegurado"(checkbox),department, location, condition, availability, reason for unavailability (if applicable), tags (optional), and up to 4 images (from gallery or camera).
+4. By default the first photo uploaded will be the default photo, but the user will be able to change it by selecting another photo and clicking on the "Make Default" button.
+5. The fields will have validation rules to ensure that the data entered is valid and complete, and will provide error messages if any required fields are missing or invalid.
+6. The page will provide a save button to submit the new asset to the database, and will redirect the user back to the articulos page after the asset has been successfully created.
+7. when the user is typing the name of the asset, the system will display a dropdown list of possible matches based on the existing assets in the database. and will be able to select one of the matches to confirm if exists.
+8. the save event will be controlled, and if the asset already exists, the system will display a message to let the user know that the asset already exists and will not allow them to create a duplicate record.
+9. Fields to fill: Code, name, description,category (tipo articulo),brand,model,Nro Serie,"Empotrado" (checkbox),"Asegurado"(checkbox),department, location, condition, availability, reason for unavailability (if applicable), tags (optional), and up to 4 images (from gallery or camera).
+
 
 ## REPORTS PAGE
-
+display three cards with navigation to the following reports:
 ### Asset report
 - The reports page will allow users to generate PDF reports on the inventory status, including asset details. (with image or without imnage), location, and condition.
+- when marked with image, the report will include the images of the assets, and when marked without image, the report will not include the images of the assets.
 
 ### Taking-inventory report
 - The taking-inventory report will allow users to generate PDF reports on the inventory-taking process, including the status of assets, their location, condition, and availability. The report will also include a summary of the number of assets that have been verified and updated, as well as any proposed actions for assets that need attention.
 - It will provide two options to sign: one for the user logged in, and one leave in blank.
 
-### ACMS Report
+### ACMS Report (with icon logo iasd)
 - The ACMS report will allow users to generate PDF reports including asset details in the follow order: Cantidad, Descripcion, Costo, Nro Serie, Ubicacion, Observaciones.
+
 
 ## REPORT DESIGN (every report)
 - The report will include a header with the church name and logo located to the right, and report title, department and report date and reported by located to the left, as well as a footer with the date and page number.
 - The report will display the asset details in a minimalist table format, with columns : Acquisition date, asset name,brand, model,Numero de Serie,Quantity,condition.
+- when option with image is selected, the report will display senior-friendly images of the assets, every asset displayed in a card format, with the asset name, brand, model, quantity, condition, description,observation and a senior-friendly image of the asset.
+- when option without image is selected, the report will display the asset details in a minimalist table format, with columns : Acquisition date, asset name,brand, model,Numero de Serie,Quantity,condition, observation.
 - at the end of the report, three places to sign: one for the elder ("Anciano del Departamento"), one for incoming leader, and one for "Lider Saliente"  of the church.
   
 ## THERMINOLOGY AND GLOSSARY

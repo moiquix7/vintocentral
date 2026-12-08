@@ -12,6 +12,9 @@ import {
   INVENTORY_FIELDS,
   findDuplicateAsset,
   findSimilarAssets,
+  mergeUploadedPhotos,
+  moveToFront,
+  writerName,
 } from '../js/modules/assets/asset.model.js';
 
 const valid = {
@@ -162,4 +165,28 @@ test('"Se desconoce": valid availability, counts as not available and needs atte
   const update = m.sanitizeInventoryUpdate({ locationId: 'l', condition: 'good', availability: 'unknown', unavailableReason: 'Nadie sabe' });
   assert.equal(update.unavailableReason, 'Nadie sabe');
   assert.deepEqual(m.validateInventoryUpdate(update), {});
+});
+
+test('foto principal: «Hacer principal» moves the photo to the front, the rest keep their order', () => {
+  assert.deepEqual(moveToFront(['a', 'b', 'c', 'd'], 2), ['c', 'a', 'b', 'd']);
+  assert.deepEqual(moveToFront(['a', 'b'], 0), ['a', 'b'], 'already principal');
+  assert.deepEqual(moveToFront(['a', 'b'], 5), ['a', 'b'], 'invalid index: unchanged');
+  const original = ['a', 'b'];
+  moveToFront(original, 1);
+  assert.deepEqual(original, ['a', 'b'], 'the input is not modified');
+});
+
+test('saving keeps the chosen order: new photos are replaced by their upload, in place', () => {
+  const stored = { path: 'assets/x/1.jpg', url: 'u1' };
+  const ordered = [new Blob(['new-1']), stored, new Blob(['new-2'])];
+  const uploaded = [{ path: 'assets/x/n1.jpg', url: 'n1' }, { path: 'assets/x/n2.jpg', url: 'n2' }];
+  assert.deepEqual(mergeUploadedPhotos(ordered, uploaded), [uploaded[0], stored, uploaded[1]]);
+  assert.deepEqual(mergeUploadedPhotos([stored], []), [stored]);
+});
+
+test('writer name stamped on every write: one line, at most 80 characters, never empty', () => {
+  assert.equal(writerName('  Ana   María\nPérez '), 'Ana María Pérez');
+  assert.equal(writerName('x'.repeat(200)).length, 80);
+  assert.equal(writerName(''), 'Usuario');
+  assert.equal(writerName(undefined), 'Usuario');
 });

@@ -6,7 +6,7 @@
 import { ACMS_REPORT, CONDITIONS, LIMITS } from '../../config/app-config.js';
 import { cleanText, isIsoDate } from '../../shared/validation.js';
 import { formatCurrency, formatNumber } from '../../shared/format.js';
-import { availabilityOf, isUnavailable } from '../assets/asset.model.js';
+import { remarkLines } from '../assets/asset.model.js';
 
 const L = LIMITS.acmsReport;
 
@@ -93,8 +93,7 @@ function descriptionText(asset) {
 
 /** Condition, "Motivo: …" (only while not available) and the notes, one per line. */
 function remarksText(asset) {
-  const reason = isUnavailable(availabilityOf(asset)) ? text(asset.unavailableReason) : '';
-  return [CONDITIONS[asset.condition] ?? '', reason ? `Motivo: ${reason}` : '', text(asset.notes)].filter(Boolean).join('\n') || '—';
+  return [CONDITIONS[asset.condition] ?? '', ...remarkLines(asset)].filter(Boolean).join('\n') || '—';
 }
 
 /**

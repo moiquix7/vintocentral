@@ -260,7 +260,16 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .thumb--empty { display: grid; place-items: center; color: var(--muted); }
 .gallery { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-small); border: 1px solid var(--border); }
-.gallery--edit li { display: grid; gap: var(--space-2); }
+.gallery--edit li { display: grid; gap: var(--space-2); align-content: start; }
+/* Foto principal: badge over the photo and a thicker frame (asset-form-parts.js) */
+.gallery-photo { position: relative; }
+.gallery--edit li.is-principal img { border: 3px solid var(--primary); }
+.badge--principal {
+  position: absolute; top: var(--space-2); left: var(--space-2);
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.badge--principal .icon { width: 1em; height: 1em; }
 .gallery-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--radius-small); }
 .gallery-open img { display: block; margin: 0; }
 .gallery-zoom { position: absolute; right: var(--space-2); bottom: var(--space-2); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: rgb(20 25 28 / 60%); color: #fff; }
@@ -498,6 +507,10 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 
 /* Home: latest activity timeline (reuses .timeline) */
 .timeline-meta { margin: 0; font-size: 0.95rem; }
+/* Home timeline: cuándo / quién / dónde, one icon per line (CLAUDE.md "less text, more icons") */
+.timeline-line { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+.timeline-line > .icon { flex: none; width: 1.15em; height: 1.15em; margin-top: 0.15em; color: var(--primary); }
+.timeline-line time { font-weight: 650; }
 /* Ver / Editar share the row; when there is no room each one takes the full width (never overflows). */
 .timeline-actions { margin-top: var(--space-2); max-width: 26rem; }
 .timeline-actions > .btn { flex: 1 1 7rem; min-width: 0; }
@@ -518,6 +531,9 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 }
 .record-tile:hover { border-color: var(--primary); background: var(--primary-soft); }
 .record-tile > .icon { width: 2.2em; height: 2.2em; color: var(--primary); }
+/* Hub tiles are shared by «Registros» and «Reportes»; the ACMS report tile shows the IASD logo. */
+.record-tile > .record-tile-logo { width: 2.2em; height: 2.2em; object-fit: contain; }
+.record-tile-count > .icon { width: 1em; height: 1em; vertical-align: -0.125em; margin-right: 0.3em; }
 .record-tile-title { font-size: 1.3rem; color: var(--label); }
 .record-tile-hint { color: var(--muted); }
 .record-tile-count { font-weight: 650; color: var(--primary); }
@@ -695,6 +711,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .choice-tile input { width: 1.5rem; height: 1.5rem; accent-color: var(--primary); flex: none; }
 .choice-tile:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
 .choice-tile:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+
 
 /* Modo fácil */
 .easy-question { font-size: clamp(1.3rem, 4vw, 1.7rem); margin: 0; }

@@ -49,7 +49,7 @@ Rules that keep **high cohesion / low coupling**:
 | `assets` | `#/assets`, `#/assets/new`, `#/assets/new/easy` (Modo fácil), `#/assets/:id`, `#/assets/:id/edit` | read / `assets.write` |
 | `inventory` | `#/inventory` — inventory-taking grid (see below) | `assets.write` |
 | `catalogs` | `#/records` "Registros" (hub) and `#/records/:kind` — tipos de artículo (`assetTypes`), departments (stored as `categories`, with leader history) and locations (see below) | `catalogs.write`; delete: `catalogs.delete` (admin) |
-| `reports` | `#/reports` — three PDFs: *Informe de artículos* (optionally with the first photo of each asset), *Informe de toma de inventario* and *Informe ACMS* (official "Inventario de equipos y otros" form) | `reports.view` |
+| `reports` | `#/reports` "Reportes" (hub: three large tiles) and `#/reports/:kind` — `assets` *Informe de artículos* (a table without photos, or one card per article with its foto principal), `inventory` *Informe de toma de inventario* and `acms` *Informe ACMS* (official "Inventario de equipos y otros" form) | `reports.view` |
 | `users` | `#/users` (list, filters, create / edit / deactivate) and `#/users/:uid` (detail) | `users.manage` |
 | `layout` | application shell (header, navigation, preferences) | — |
 
@@ -63,10 +63,15 @@ For every signed-in user (viewers land here after sign-in; the logo also leads h
 
 - Indicators: articles registered, units, and bar lists by Tipo de artículo and by Ubicación.
 - **Últimos movimientos**: the last 10 articles added or updated, drawn as a vertical timeline in
-  **chronological order** (oldest of the ten first, the most recent at the bottom, marked "Lo más
-  reciente"). Each point: date and time, what happened (*Registrado*, *Modificado* or *Verificado
-  en la toma de inventario*, deduced from `createdAt` / `checkedAt` / `updatedAt`), the article's
-  category and location, and links **Ver** and **Editar** (Editar only with `assets.write`).
+  **chronological order from the newest change to the oldest** (the most recent at the top, marked
+  "Lo más reciente"). Each point answers, with an icon per line (CLAUDE.md "less text, more icons"):
+  **cuándo** (clock: date and time), **qué** (badge: *Registrado*, *Modificado* or *Verificado en la toma
+  de inventario*, deduced from `createdAt` / `checkedAt` / `updatedAt`, plus the article name as a link),
+  **quién** (person: `updatedByName`, the display name stamped on the article by its last write; for older
+  articles without it, the signed-in user's own name when `updatedBy` is their uid, otherwise "Sin
+  registro") and **dónde** (pin: ubicación · tipo de artículo), and links **Ver** and **Editar** (Editar
+  only with `assets.write`). The name is stored on the article because viewers cannot read `users` nor
+  the change history.
 - The timeline always fits inside its card, like the one on `#/history`: badges and long names wrap,
   the Ver / Editar buttons share the row and stack full width when there is no room (phones, large
   text), and the left indentation shrinks on phones. No horizontal scroll.
@@ -193,6 +198,10 @@ Audit trail of every change to an article, for **admin** and **editor** (`histor
   Asegurado (checkbox), Tipo de artículo, Departamento, Ubicación, Etiquetas, Estado,
   Disponibilidad, Motivo (only when not available), Observaciones, Cantidad, Valor, Fecha de
   adquisición and up to 4 photos (gallery or camera, compressed before upload).
+- **Foto principal** (default photo): the first photo added is the principal one, marked with a
+  «Principal» badge. Every other photo has a **Hacer principal** button that moves it to the front;
+  the order is saved as is (`photos[0]` = principal, see docs/data-model.md). Removing the principal
+  photo makes the next one principal. Same in *Editar artículo* and in *Modo fácil*.
 - **Departamento** is pre-filled with the signed-in user's department (`users.departmentId`);
   anyone who can register may change it.
 - **Similar names**: while typing the name, a list shows up to 6 existing articles whose name
@@ -385,12 +394,43 @@ Every card with data to save is a step-by-step form (`shared/stepper.js`, compac
 
 ## PDF reports
 
-Three reports on `#/reports`; the first two share the same design (header, footer, minimalist table):
+`#/reports` is a **hub** like *Registros*: three large tiles (icon, title, one short line) that lead to
+`#/reports/assets`, `#/reports/inventory` and `#/reports/acms` (the ACMS tile shows the IASD logo,
+`APP.logo`, as its icon). Kinds are defined once in `report-kinds.js` (hub tiles, routes and page titles);
+`report.view.js` renders one report page (back link «Reportes», title, one line of instructions and the
+report's step-by-step form); an unknown kind goes back to the hub. Every report form is a stepper
+(CLAUDE.md rule), with short instructions and icons instead of long paragraphs.
 
-1. **Informe de artículos** — filters: tipo, departamento, ubicación, estado, disponibilidad,
-   "Incluir fotos". Table and signatures below.
-2. **Informe de toma de inventario** — filters: departamento, ubicación and *Inventario iniciado el*
-   (default: the round date of the inventory-taking page). After the header a **summary**: round date,
+The first two reports share the same design (header, footer, minimalist table):
+
+1. **Informe de artículos** (`asset-report.card.js` + `asset-report.model.js` + `report.service.js`) —
+   a 2-step form (`shared/stepper.js`, inside the card):
+   1. **Artículos** — filters: tipo, departamento, ubicación, estado, disponibilidad; live count. A
+      selection without articles cannot go on.
+   2. **Formato** — two answer tiles (`shared/choice.js`): *Con fotos* (default) or *Sin fotos*.
+      The step says how many articles have a photo; button **Descargar PDF**.
+   - *Con fotos* prints each article's **foto principal** (`photos[0]`, chosen in the article form
+     with *Hacer principal*); articles without photo print "Sin foto".
+
+   PDF content by format (common header, signatures and footer below):
+   - **Sin fotos** — the minimalist table: Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie,
+     Cantidad, Estado, **Observaciones** ("Motivo: …" only while the article is not available, and its
+     notes, one per line; "—" when empty — the same text as the inventory-taking report, from
+     `remarkLines()` in `asset.model.js`).
+   - **Con fotos** — one **card per article**, 2 columns × 2 rows per page (senior-friendly): a large
+     photo (56 mm square frame, whole photo shown, not cropped) on the left and, on the right, the
+     article name (bold, large, up to 2 lines); under it the **description** and the **Observaciones**
+     (bold label, then the same text as the table column: "Motivo: …" while not available and the notes,
+     joined in one paragraph); and *Marca*, *Modelo*, *Cantidad* and *Estado* in large print, anchored
+     to the bottom of the card. Description and observations share the lines that fit between the name
+     and the details (3 with a 2-line name, 4 with a 1-line name): `shareLines()` gives them out in
+     turns, description first, and a text that needs fewer lines leaves the rest to the other; "..."
+     when a text is cut; an empty text takes no line.
+     Card positions are computed by the pure helper `layoutCards()` (tested).
+2. **Informe de toma de inventario** (`taking-report.card.js` + `taking-report.service.js`) — a 2-step
+   form: **1. Artículos** (departamento, ubicación; live count, a selection without articles cannot go
+   on) · **2. Fecha** (*Inventario iniciado el*, default: the round date of the inventory-taking page;
+   live "N verificados y M pendientes") → **Descargar PDF**. After the header a **summary**: round date,
    verified *N de M (P %)*, pending, and the count of each proposed action. Table: Artículo, Cantidad,
    Ubicación, Estado, Disponibilidad, Verificado (date or "Pendiente"), Acción propuesta (+ comment),
    Observaciones (reason + notes). **Two signatures**: the signed-in user (name printed under the line,
@@ -398,7 +438,7 @@ Three reports on `#/reports`; the first two share the same design (header, foote
 
 3. **Informe ACMS** (`acms-report.card.js` + `acms-report.model.js` + `acms-report.service.js`) — a
    copy of the church's official paper form **"Inventario de equipos y otros"** (IASD logo left,
-   title centered, ACMS mark right), **A4 portrait**. Filled in with a 4-step form (`shared/stepper.js`,
+   title centered, ACMS logo right), **A4 portrait**. Filled in with a 4-step form (`shared/stepper.js`,
    inside the card):
    1. **Iglesia y fecha** — *Iglesia/Grupo* (default `ACMS_REPORT.church`), *Distrito* (default
       `ACMS_REPORT.district`) and *Al* (inventory as of; default today, printed "6 de diciembre de 2026").
@@ -418,8 +458,15 @@ Three reports on `#/reports`; the first two share the same design (header, foote
    - **Descripción** = name + brand / model when present; **Costo** = unit value × quantity
      (`Bs. 1,234.50`; "—" when the article has no value); **Observaciones** = condition, the reason when
      not available, and the notes.
-   - The ACMS mark is drawn as text unless `ACMS_REPORT.logo` names an image file (e.g.
-     `static/img/logo-acms.png`); a logo that cannot be loaded never stops the report.
+   - Logos, as on the paper form: left the **IASD symbol without the circle**
+     (`ACMS_REPORT.iasdLogo` = `static/img/logo-iasd-symbol.png`) next to "Iglesia Adventista del
+     Séptimo Día"; right the **ACMS logo** ("Adventist Church Management System",
+     `ACMS_REPORT.logo` = `static/img/logo-acms.png`). Both keep their aspect ratio (fixed height).
+     The image files are already prepared for the form: transparent background, the ACMS logo painted
+     in the form's navy ink (`FORM.ink`, rgb 38 56 110) instead of its original teal, and the IASD
+     symbol in its own navy. A replacement file should be prepared the same way.
+     A logo that cannot be loaded never stops the report: the IASD side then shows only the text and the
+     ACMS side the word "ACMS". The circular `APP.logo` is still used by the other reports and the app.
    - This report follows the official form instead of the common header and signatures below.
    - Sanitising / validation (limits in `LIMITS.acmsReport`), rows, total and the date text are pure
      helpers in `acms-report.model.js` (tested). Nothing is stored: the form only feeds the PDF.
@@ -432,17 +479,18 @@ Common design (CLAUDE.md "REPORT DESIGN") of reports 1 and 2; drawing helpers sh
     departamentos"), report date and *Reportado por*; right: the IASD logo (`APP.logo`) and the
     church name. A muted line lists the other filters only when some are applied. If the logo cannot
     be loaded the report is still produced without it.
-  - **Table** — [Foto], Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie, Cantidad,
-    Estado. Plain style: soft header, thin row separators, no value columns.
-  - **Signatures** after the table (on a new page if they do not fit): in the articles report three
+  - **Table** — Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie, Cantidad, Estado
+    (+ Observaciones in the articles report *Sin fotos*). Plain style: soft header, thin row separators, no value columns. (Articles report *Con fotos*:
+    cards instead of the table, see above.)
+  - **Signatures** after the table / cards (on a new page if they do not fit): in the articles report three
     lines labelled *Anciano del Departamento*, *Líder entrante* and *Líder saliente*; in the
     inventory-taking report the two described above.
   - **Footer** on every page: generation date (left) and "Página X de Y" (right).
-- With "Incluir fotos" checked, the first photo of each asset is downloaded (`fetch`, 4 at a time,
-  progress shown on the button), center-cropped to a 240 px square JPEG and drawn in the first
-  column. Rows are taller so the photo fits.
-- A photo that cannot be downloaded never stops the report: its cell shows "—" and the user is told
-  how many were left out.
+- With *Con fotos*, the chosen photo of each article is downloaded (`fetch`, 4 at a time, progress
+  shown on the button), scaled to at most 600 px (JPEG, white background, aspect ratio kept —
+  `loadImageForPdf()` in `shared/image.js`) and drawn centered in the card's photo frame.
+- A photo that cannot be downloaded never stops the report: its card shows "Foto no disponible" and
+  the user is told how many were left out.
 - Downloading requires a **CORS policy on the bucket** (`storage-cors.json`, docs/deployment.md 4b):
   without it Storage returns photos without `Access-Control-Allow-Origin` and `fetch` fails with a
   network `TypeError`. The app reports that case separately (code `app/image-blocked`) so the message
@@ -458,6 +506,33 @@ Data is limited in three places:
 3. **Security rules** — `keys().hasOnly([...])`, string length and type checks, image size/type limits.
 
 Photos are resized in the browser (max 1600 px, JPEG) before upload.
+
+## Photos: gallery and camera (phones, tablets and computers)
+
+One pipeline for article photos (`asset-form-parts.js` → `photoSection`) and the profile photo
+(`profile.view.js`): **pick or capture → `compressImage()` → preview → upload on save**.
+
+- **Elegir foto** — `<input type="file" accept="image/*">`. On phones the system sheet also offers
+  the camera, so it is always a working fallback.
+- **Tomar foto** — on browsers with `getUserMedia` over HTTPS / localhost (`shared/camera.js`): a
+  modal with the live camera (rear camera for articles, front camera for the profile). The video is
+  started explicitly (`muted` + `playsInline` + `play()`, required by iPhone/iPad) and **Capturar**
+  stays disabled with "Preparando cámara…" until the first frame arrives. When the requested camera
+  does not exist (desktop webcams) it retries with any camera. Without `getUserMedia` the button opens
+  `<input capture>` (the phone's own camera app). Errors (permission denied, no camera, camera in use)
+  get a plain message that points to **Elegir foto**.
+- **`compressImage()`** (`shared/image.js`) accepts any `image/*` file and also files with an **empty
+  type but an image extension** (some Android galleries and cloud pickers send no type). Max input
+  40 MB (`LIMITS.image.maxInputBytes`; phones with 50–108 MP cameras). Decoding: `createImageBitmap`
+  with EXIF orientation (`imageOrientation: 'from-image'`), falling back to an `<img>` element. HEIC
+  photos (iPhone) that the computer's browser cannot read get a specific message (send the photo from
+  the phone or use "Más compatible" in the iPhone camera settings). Output: JPEG, max side 1600 px
+  (profile 512 px) — always far below the Storage rule limits (5 MB / 2 MB, `image/jpeg`).
+- **Several photos at once** are processed one after another (a queue), the buttons are disabled while
+  a photo is being processed, and photos beyond the maximum (4) are skipped with a notice — two quick
+  selections can never exceed the limit.
+- **Upload** happens on save (`asset.service.js`): every photo is uploaded as `image/jpeg`; if any
+  upload or the document write fails, the photos already uploaded are removed (no orphans).
 
 ## Step-by-step forms (`shared/stepper.js`)
 

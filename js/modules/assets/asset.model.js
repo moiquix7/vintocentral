@@ -208,6 +208,48 @@ export function validateInventoryUpdate(update) {
 }
 
 /** Keeps only {path, url} string pairs, at most the photo limit. */
+/**
+ * "Hacer principal": a copy of the list with the item at `index` moved to the front (the first photo is
+ * the article's foto principal). An invalid index returns an unchanged copy.
+ */
+export function moveToFront(list, index) {
+  const copy = [...list];
+  if (!Number.isInteger(index) || index <= 0 || index >= copy.length) return copy;
+  const [item] = copy.splice(index, 1);
+  copy.unshift(item);
+  return copy;
+}
+
+/**
+ * Final photo list in the order chosen in the form: each new photo (a Blob) is replaced, in order, by its
+ * uploaded `{ path, url }`; stored photos are kept where they are.
+ * @param {Array<Blob|{path: string, url: string}>} ordered
+ * @param {Array<{path: string, url: string}>} uploaded one per Blob, same order
+ */
+export function mergeUploadedPhotos(ordered, uploaded) {
+  let next = 0;
+  const merged = ordered.map((item) => (item instanceof Blob ? uploaded[next++] : item));
+  return sanitizePhotos(merged);
+}
+
+/**
+ * "Observaciones" of an article as printed in the reports: "Motivo: …" (only while it is not available)
+ * and its notes, one item per line. Empty items are left out; [] when there is nothing to say.
+ */
+export function remarkLines(asset) {
+  const clean = (value) => (typeof value === 'string' ? value.trim() : '');
+  const reason = isUnavailable(availabilityOf(asset)) ? clean(asset?.unavailableReason) : '';
+  return [reason ? `Motivo: ${reason}` : '', clean(asset?.notes)].filter(Boolean);
+}
+
+/**
+ * Display name stamped on an article by every write (`updatedByName`, "quién" on the home page):
+ * one line, at most LIMITS.user.displayName characters, never empty (the rules require 1–80).
+ */
+export function writerName(name) {
+  return cleanText(name, LIMITS.user.displayName) || 'Usuario';
+}
+
 export function sanitizePhotos(photos) {
   if (!Array.isArray(photos)) return [];
   return photos

@@ -29,6 +29,7 @@ const ROUTES = Object.freeze([
   { path: '/records', title: 'Registros', permission: 'catalogs.write', view: () => import('./modules/catalogs/records.view.js') },
   { path: '/records/:kind', title: 'Registros', permission: 'catalogs.write', view: () => import('./modules/catalogs/catalog-list.view.js') },
   { path: '/reports', title: 'Reportes', permission: 'reports.view', view: () => import('./modules/reports/reports.view.js') },
+  { path: '/reports/:kind', title: 'Reportes', permission: 'reports.view', view: () => import('./modules/reports/report.view.js') },
   { path: '/history', title: 'Historial', permission: 'history.view', view: () => import('./modules/history/history.view.js') },
   { path: '/users', title: 'Usuarios', permission: 'users.manage', view: () => import('./modules/users/users.view.js') },
   { path: '/users/:uid', title: 'Detalle del usuario', permission: 'users.manage', view: () => import('./modules/users/user-detail.view.js') },
