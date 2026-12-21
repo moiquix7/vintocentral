@@ -15,13 +15,13 @@ import { notify } from '../../core/notify.js';
 import { APP, AVAILABILITY, CONDITIONS, LIMITS } from '../../config/app-config.js';
 import { field, input, select, runSubmit } from '../../shared/form.js';
 import { createStepper } from '../../shared/stepper.js';
-import { amountInputValue, formatCurrency, todayIso } from '../../shared/format.js';
-import { hasAtMostTwoDecimals, toNumber } from '../../shared/validation.js';
+import { formatCurrency, todayIso } from '../../shared/format.js';
+import { toNumber } from '../../shared/validation.js';
 import { assetStore } from './asset.store.js';
 import { CATALOG_STORES, assetTypeStore, categoryStore, locationStore, catalogLookups, catalogOptions, catalogsReady } from '../catalogs/catalog.store.js';
 import { createAsset, updateAsset } from './asset.service.js';
 import { sanitizeAsset, validateAsset, availabilityOf, isUnavailable } from './asset.model.js';
-import { createPhotoState, defaultDepartment, missingCatalogsNotice, photoSection, reviewBox, similarNames } from './asset-form-parts.js';
+import { amountInput, createPhotoState, defaultDepartment, missingCatalogsNotice, photoSection, reviewBox, similarNames } from './asset-form-parts.js';
 
 const L = LIMITS.asset;
 
@@ -93,7 +93,7 @@ export async function render(container, { params }) {
     unavailableReason: input({ maxlength: L.unavailableReason, value: isUnavailable(availabilityOf(v)) ? v.unavailableReason ?? '' : '', autocomplete: 'off' }),
     notes: h('textarea', { rows: '2', maxlength: L.notes }, v.notes ?? ''),
     quantity: input({ type: 'number', inputmode: 'numeric', min: 1, max: L.maxQuantity, step: 1, value: v.quantity ?? 1 }),
-    value: input({ type: 'number', inputmode: 'decimal', min: 0, max: L.maxValue, step: '0.01', placeholder: '0.00', value: amountInputValue(v.value) }),
+    value: amountInput(v.value),
     acquisitionDate: input({ type: 'date', max: todayIso(), value: v.acquisitionDate ?? '' }),
   };
   // The reason is asked only while the article is not available (loaned, under repair, missing).
@@ -108,12 +108,6 @@ export async function render(container, { params }) {
   };
   controls.availability.addEventListener('change', syncReason);
   syncReason();
-  // Amounts always show two decimals ("150" → "150.00"). Values with more decimals are left as typed,
-  // so the validation message reports them instead of rounding silently.
-  controls.value.addEventListener('change', () => {
-    const amount = toNumber(controls.value.value);
-    if (Number.isFinite(amount) && amount >= 0 && hasAtMostTwoDecimals(amount)) controls.value.value = amountInputValue(amount);
-  });
   const photos = createPhotoState(v.photos);
   const similar = similarNames(controls.name, asset?.id ?? null);
   const review = reviewBox();

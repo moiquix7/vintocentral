@@ -243,6 +243,21 @@ export function remarkLines(asset) {
 }
 
 /**
+ * Value of all the units of an article (unit value × quantity) in cents, so sums have no rounding drift.
+ * 0 when the article has no value; a missing or invalid quantity counts as 1.
+ */
+export function totalValueCents(asset) {
+  const unit = Number.isFinite(asset?.value) && asset.value > 0 ? Math.round(asset.value * 100) : 0;
+  const quantity = Number.isInteger(asset?.quantity) && asset.quantity > 0 ? asset.quantity : 1;
+  return unit * quantity;
+}
+
+/** Value of all the units of an article (unit value × quantity), in Bolivianos; 0 when it has no value. */
+export function totalValueOf(asset) {
+  return totalValueCents(asset) / 100;
+}
+
+/**
  * Display name stamped on an article by every write (`updatedByName`, "quién" on the home page):
  * one line, at most LIMITS.user.displayName characters, never empty (the rules require 1–80).
  */

@@ -1,9 +1,9 @@
 /**
  * "Informe de artículos" PDF (common header, signatures and footer in report-layout.js), two formats:
- *   Sin fotos — minimalist table: Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie, Cantidad, Estado,
- *               Observaciones
+ *   Sin fotos — minimalist table: Fecha de adquisición, Artículo (name + description), Marca, Modelo,
+ *               Nro. de serie, Cantidad, Estado, Valor total, Observaciones
  *   Con fotos — one card per article (2 × 2 per page): a large photo (the foto principal) on the left,
- *               name, description, observaciones, Marca, Modelo, Cantidad and Estado on the right
+ *               name, description, observaciones, Marca, Modelo, Cantidad, Estado and Valor total on the right
  *   signatures — Anciano del Departamento, Líder entrante, Líder saliente
  * Photos are downloaded 4 at a time; a photo (or the logo) that fails never stops the report.
  */
@@ -12,6 +12,8 @@ import { mapWithConcurrency } from '../../shared/async.js';
 import { formatDateTime, todayIso } from '../../shared/format.js';
 import { baseTableOptions, COLORS, drawFooters, drawHeader, drawSignatures, loadLogo, loadPdfLibrary, newDocument, PAGE } from './report-layout.js';
 import {
+  ARTICLE_COLUMN,
+  articleCell,
   buildCardFields,
   buildReportRows,
   CARD_REMARKS_LABEL,
@@ -23,7 +25,7 @@ import {
   shareLines,
 } from './asset-report.model.js';
 
-const REPORT_TITLE = 'Inventario de activos fijos';
+const REPORT_TITLE = 'Inventario de Articulos';
 const DOWNLOADS = 4;
 
 /** Card geometry in mm (A4 landscape): 2 columns, large photo frame, large print. */
@@ -40,7 +42,7 @@ const CARD = Object.freeze({
   descriptionSize: 10.5,
   descriptionStep: 4.8,
   lineSize: 12,
-  lineStep: 6.5,
+  lineStep: 5.4, // five detail lines (Marca, Modelo, Cantidad, Estado, Valor total)
   radius: 2,
 });
 const PHOTO_FILL = [246, 248, 246];
@@ -73,19 +75,54 @@ async function collectPhotos(assets, onProgress) {
   return { images, failed, blocked, withPhoto };
 }
 
-/** "Sin fotos": the minimalist table. @returns {number} y under the table */
+/**
+ * "Sin fotos": the minimalist table. The «Artículo» cell holds the name and the description: AutoTable
+ * measures both (in bold, so the row is tall enough) and prints only the name lines in bold; the
+ * description lines are printed afterwards in normal weight, right under the name.
+ * @returns {number} y under the table
+ */
 function drawTable(pdf, assets, startY) {
   const base = baseTableOptions(startY);
+  const cells = assets.map(articleCell);
+  /** row index → { nameCount, lines } of the description still to print */
+  const pending = new Map();
   pdf.autoTable({
     ...base,
+    rowPageBreak: 'avoid', // a row never splits, so the name / description lines stay together
     head: [[...REPORT_COLUMNS]],
     body: buildReportRows(assets),
     columnStyles: {
-      0: { cellWidth: 29 },
-      1: { cellWidth: 'auto', fontStyle: 'bold' },
+      0: { cellWidth: 24 },
+      [ARTICLE_COLUMN]: { cellWidth: 'auto', fontStyle: 'bold', valign: 'top' },
       5: { halign: 'right', cellWidth: 18 },
-      6: { cellWidth: 24 },
-      7: { cellWidth: 60 },
+      6: { cellWidth: 22 },
+      7: { halign: 'right', cellWidth: 28 },
+      8: { cellWidth: 50 },
+    },
+    willDrawCell: (data) => {
+      if (data.section !== 'body' || data.column.index !== ARTICLE_COLUMN) return;
+      const cell = cells[data.row.index];
+      if (!cell?.description) return;
+      pdf.setFont(undefined, 'bold');
+      pdf.setFontSize(data.cell.styles.fontSize);
+      const width = data.cell.width - data.cell.padding('horizontal');
+      const nameCount = Math.min(pdf.splitTextToSize(cell.name, width).length, data.cell.text.length);
+      pending.set(data.row.index, { nameCount, lines: data.cell.text.slice(nameCount) });
+      data.cell.text = data.cell.text.slice(0, nameCount);
+    },
+    didDrawCell: (data) => {
+      if (data.section !== 'body' || data.column.index !== ARTICLE_COLUMN) return;
+      const description = pending.get(data.row.index);
+      if (!description?.lines.length) return;
+      const fontSize = data.cell.styles.fontSize;
+      const fontMm = fontSize / pdf.internal.scaleFactor;
+      const lineFactor = pdf.getLineHeightFactor();
+      // Same baseline as AutoTable's first line (valign top), moved down by the name lines.
+      const firstY = data.cell.y + data.cell.padding('top') + fontMm * (2 - lineFactor) + description.nameCount * fontMm * lineFactor;
+      pdf.setFont(undefined, 'normal');
+      pdf.setFontSize(fontSize);
+      pdf.setTextColor(...COLORS.text);
+      description.lines.forEach((line, index) => pdf.text(line.trim(), data.cell.x + data.cell.padding('left'), firstY + index * fontMm * lineFactor));
     },
   });
   return pdf.lastAutoTable.finalY;
@@ -143,7 +180,7 @@ function remarksLines(pdf, text, width, labelWidth, max) {
 
 /**
  * One card: frame, photo on the left; on the right the name (top), the description and the observations
- * (sharing the lines that fit) and Marca / Modelo / Cantidad / Estado anchored to the bottom.
+ * (sharing the lines that fit) and Marca / Modelo / Cantidad / Estado / Valor total anchored to the bottom.
  */
 function drawCard(pdf, asset, image, missingText, { x, y, width }) {
   pdf.setDrawColor(...COLORS.rule);
@@ -172,7 +209,7 @@ function drawCard(pdf, asset, image, missingText, { x, y, width }) {
 
   // Description and observations share the space left between the name and the details.
   const middleTop = titleBottom + 5.5;
-  const room = detailsTop - 6 - middleTop;
+  const room = detailsTop - 8 - middleTop; // 8 mm: a clear gap above «Marca»
   const middleLines = room >= 0 ? Math.floor(room / CARD.descriptionStep) + 1 : 0;
   pdf.setFontSize(CARD.descriptionSize);
   pdf.setFont(undefined, 'bold');

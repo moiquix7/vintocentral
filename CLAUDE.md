@@ -118,15 +118,15 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 - allow undo the verification of an asset, and the system will update the verification status accordingly.
 - 
 #### grid
-  - Mostrar todas las opciones en la pantalla, sin hacer scroll de modo horizontal, facil de ver y de registrar.
+  - Display all options on a single screen, without requiring horizontal scrolling, making them easy to view, understand, and select.
 
 
 ### Button Modo facil 
-- aplica WCAG normas de diseño senior-friendly, con un diseño simple y minimalista, con colores suaves y contrastes adecuados, con tipografía legible y botones grandes y fáciles de presionar.
-- una pregunta por pantalla.
-- muestra indicador de progreso.
-- botones para seguir y volver
-- al final dar una confirmacion de "Verificado!"
+- Apply WCAG accessibility guidelines and senior-friendly design principles, using a simple, minimalist layout with soft colors, appropriate contrast, readable typography, and large, easy-to-press buttons.
+- Display one question per screen.
+- Show a progress indicator.
+- Include Next and Back buttons for navigation.
+- At the end, display a confirmation message: "Verificado!"
   
 
   ### RECORDS PAGE
@@ -147,11 +147,12 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 
 
 #### Button Modo facil - Registrar Articulo
-- aplica WCAG normas de diseño senior-friendly, con un diseño simple y minimalista, con colores suaves y contrastes adecuados, con tipografía legible y botones grandes y fáciles de presionar.
-- una pregunta por pantalla.
-- muestra indicador de progreso.
-- botones para seguir y volver.
-- al final dar una confirmacion de "Registrado!"
+- Apply WCAG accessibility guidelines and senior-friendly design principles, using a simple, minimalist layout with soft colors, appropriate contrast, readable typography, and large, easy-to-press buttons.
+- Display one question per screen.
+- Include all fields required to register an item.
+- Show a progress indicator.
+- Include Next and Back buttons for navigation.
+- At the end, display a confirmation message: "Registrado!"
 
 
 #### REGISTRAR ARTICULO
@@ -169,8 +170,9 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 ## REPORTS PAGE
 display three cards with navigation to the following reports:
 ### Asset report
-- The reports page will allow users to generate PDF reports on the inventory status, including asset details. (with image or without imnage), location, and condition.
-- when marked with image, the report will include the images of the assets, and when marked without image, the report will not include the images of the assets.
+- The reports page will allow users to generate PDF reports on the inventory status , including asset details. and one option to mark with image or without image.
+- when marked with image, the report will include the images of the assets and the details of the assets in a card format, with the asset name,description, brand, model, quantity, condition,  observation, value of asset and a senior-friendly image of the asset.
+- when option without image is selected, the report will display the asset details in a minimalist table format, with columns : Acquisition date, asset name and decription, brand, model,Numero de Serie,Quantity,condition,value of asset and observation.
 
 ### Taking-inventory report
 - The taking-inventory report will allow users to generate PDF reports on the inventory-taking process, including the status of assets, their location, condition, and availability. The report will also include a summary of the number of assets that have been verified and updated, as well as any proposed actions for assets that need attention.
@@ -182,9 +184,7 @@ display three cards with navigation to the following reports:
 
 ## REPORT DESIGN (every report)
 - The report will include a header with the church name and logo located to the right, and report title, department and report date and reported by located to the left, as well as a footer with the date and page number.
-- The report will display the asset details in a minimalist table format, with columns : Acquisition date, asset name,brand, model,Numero de Serie,Quantity,condition.
-- when option with image is selected, the report will display senior-friendly images of the assets, every asset displayed in a card format, with the asset name, brand, model, quantity, condition, description,observation and a senior-friendly image of the asset.
-- when option without image is selected, the report will display the asset details in a minimalist table format, with columns : Acquisition date, asset name,brand, model,Numero de Serie,Quantity,condition, observation.
+- The report will display the asset details in a minimalist table format.
 - at the end of the report, three places to sign: one for the elder ("Anciano del Departamento"), one for incoming leader, and one for "Lider Saliente"  of the church.
   
 ## THERMINOLOGY AND GLOSSARY

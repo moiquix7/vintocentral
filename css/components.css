@@ -39,7 +39,7 @@ fieldset { border: 1px solid var(--border); margin: 0; min-width: 0; }
 legend { font-weight: 700; font-size: 1.1rem; padding: 0 var(--space-2); color: var(--primary); }
 .form-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .field--wide, .form-grid > legend { grid-column: 1 / -1; }
-.field { display: grid; gap: var(--space-1); align-content: start; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); align-content: start; }
 .field label { font-weight: 600; color: var(--label); }
 .required { color: var(--danger); }
 .hint { color: var(--muted); font-size: 0.95rem; margin: 0; }
@@ -52,6 +52,8 @@ input, select, textarea {
   border: 1px solid var(--border-strong); border-radius: var(--radius-small);
   min-height: var(--touch); padding: var(--space-2) var(--space-3);
   width: 100%;
+  /* No intrinsic minimum (a text input is ~20 characters wide by default): fields shrink to any phone. */
+  min-width: 0;
 }
 textarea { resize: vertical; }
 
@@ -685,11 +687,15 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .stepper-next .icon { transform: rotate(180deg); }
 /* Narrow screens: only the numbers in the list (the status line names the step). */
 @media (max-width: 700px) {
-  .stepper-steps { grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); }
+  .stepper-steps { grid-template-columns: repeat(auto-fit, minmax(var(--touch), 1fr)); }
   .stepper-step-button { justify-content: center; }
   .stepper-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .stepper-nav { display: grid; grid-template-columns: 1fr 1fr; }
+  /* Two equal buttons that shrink with the screen (the label wraps instead of pushing them out). */
+  .stepper-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stepper-nav .btn { min-width: 0; padding-inline: var(--space-3); white-space: normal; text-align: center; }
   .stepper-nav > :only-child, .stepper-nav > a:first-child { grid-column: 1 / -1; }
+  /* A card that frames a step-by-step form (e.g. the report forms) keeps more room for the fields. */
+  .card:has(> .stepper) { padding: var(--space-4); }
 }
 :root[data-focus-mode="on"] .stepper-steps { grid-template-columns: 1fr; }
 .modal-actions:empty { display: none; }
@@ -726,6 +732,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 /* Modo fácil – Registrar artículo: big text and buttons (WCAG target size, senior-friendly). */
 .easy-form .btn { min-height: 56px; font-size: 1.1rem; }
 .easy-form .stepper-panel input:not([type='radio']):not([type='checkbox']) { min-height: 52px; font-size: 1.15rem; }
+.easy-form .stepper-panel textarea { font-size: 1.15rem; }
 .easy-form .btn-small { min-height: 48px; font-size: 1rem; }
 .easy-places { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .easy-place { justify-content: space-between; width: 100%; }
