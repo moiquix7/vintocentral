@@ -1,44 +1,60 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ARTICLE_COLUMN,
   REPORT_COLUMNS,
   REPORT_FORMATS,
   SIGNATURES,
+  articleCell,
   buildCardFields,
   buildReportRows,
   layoutCards,
   principalPhotoUrl,
   shareLines,
+  totalValueText,
 } from '../js/modules/reports/asset-report.model.js';
 
-test('report columns follow CLAUDE.md "REPORT DESIGN"', () => {
-  assert.deepEqual(REPORT_COLUMNS, ['Fecha de adquisición', 'Artículo', 'Marca', 'Modelo', 'Nro. de serie', 'Cantidad', 'Estado', 'Observaciones']);
+test('report columns follow CLAUDE.md "Asset report"', () => {
+  assert.deepEqual(REPORT_COLUMNS, ['Fecha de adquisición', 'Artículo', 'Marca', 'Modelo', 'Nro. de serie', 'Cantidad', 'Estado', 'Valor total', 'Observaciones']);
+  assert.equal(REPORT_COLUMNS[ARTICLE_COLUMN], 'Artículo');
   assert.deepEqual(SIGNATURES, ['Anciano del Departamento', 'Líder entrante', 'Líder saliente']);
   assert.deepEqual(Object.values(REPORT_FORMATS).sort(), ['cards', 'table']);
 });
 
 test('report rows: one value per column, "—" for missing data', () => {
   const [full, old, repair] = buildReportRows([
-    { name: 'Consola', acquisitionDate: '2024-03-15', brand: 'Yamaha', model: ' MG10XU ', serialNumber: 'SN-1', quantity: 2, condition: 'good', notes: ' Con estuche ' },
-    { name: 'Banca', quantity: 40, condition: 'fair' },
+    { name: 'Consola', description: ' Mezcladora\n10 canales ', acquisitionDate: '2024-03-15', brand: 'Yamaha', model: ' MG10XU ', serialNumber: 'SN-1', quantity: 2, condition: 'good', value: 1250.5, notes: ' Con estuche ' },
+    { name: 'Banca', quantity: 40, condition: 'fair', value: 0 },
     { name: 'Proyector', quantity: 1, condition: 'poor', availability: 'in_repair', unavailableReason: 'Lámpara quemada', notes: 'Enviado al técnico' },
   ]);
   assert.equal(full.length, REPORT_COLUMNS.length);
   assert.notEqual(full[0], '—', 'acquisition date is formatted');
-  assert.deepEqual(full.slice(1), ['Consola', 'Yamaha', 'MG10XU', 'SN-1', '2', 'Bueno', 'Con estuche']);
-  assert.deepEqual(old, ['—', 'Banca', '—', '—', '—', '40', 'Regular', '—']);
+  assert.deepEqual(full.slice(1), ['Consola\nMezcladora 10 canales', 'Yamaha', 'MG10XU', 'SN-1', '2', 'Bueno', 'Bs. 2,501.00', 'Con estuche']);
+  assert.deepEqual(old, ['—', 'Banca', '—', '—', '—', '40', 'Regular', '—', '—'], 'no description, no value');
   assert.equal(repair.at(-1), 'Motivo: Lámpara quemada\nEnviado al técnico', 'observaciones: reason (not available) + notes');
 });
 
-test('card fields: name, description, brand, model, quantity and condition', () => {
-  assert.deepEqual(buildCardFields({ name: 'Consola', description: ' Mezcladora de\n10 canales\r\n  con USB ', brand: 'Yamaha', model: ' MG10XU ', quantity: 2, condition: 'good', serialNumber: 'SN-1' }), {
+test('article cell: the name and the description in one paragraph', () => {
+  assert.deepEqual(articleCell({ name: 'Consola', description: ' Mezcladora\r\n de 10  canales ' }), { name: 'Consola', description: 'Mezcladora de 10 canales' });
+  assert.deepEqual(articleCell({ name: 'Banca' }), { name: 'Banca', description: '' });
+});
+
+test('total value = unit value × quantity, "—" without value', () => {
+  assert.equal(totalValueText({ value: 0.1, quantity: 3 }), 'Bs. 0.30');
+  assert.equal(totalValueText({ value: 150, quantity: 1 }), 'Bs. 150.00');
+  assert.equal(totalValueText({ value: 0, quantity: 5 }), '—');
+  assert.equal(totalValueText({ quantity: 5 }), '—');
+});
+
+test('card fields: name, description, brand, model, quantity, condition and total value', () => {
+  assert.deepEqual(buildCardFields({ name: 'Consola', description: ' Mezcladora de\n10 canales\r\n  con USB ', brand: 'Yamaha', model: ' MG10XU ', quantity: 2, condition: 'good', serialNumber: 'SN-1', value: 100 }), {
     title: 'Consola',
     description: 'Mezcladora de 10 canales con USB',
     remarks: '',
-    lines: [['Marca', 'Yamaha'], ['Modelo', 'MG10XU'], ['Cantidad', '2'], ['Estado', 'Bueno']],
+    lines: [['Marca', 'Yamaha'], ['Modelo', 'MG10XU'], ['Cantidad', '2'], ['Estado', 'Bueno'], ['Valor total', 'Bs. 200.00']],
   });
   assert.equal(buildCardFields({ name: 'Banca', quantity: 40 }).description, '', 'no description: nothing printed');
-  assert.deepEqual(buildCardFields({ name: 'Banca', quantity: 40, condition: 'unknown' }).lines, [['Marca', '—'], ['Modelo', '—'], ['Cantidad', '40'], ['Estado', '—']]);
+  assert.deepEqual(buildCardFields({ name: 'Banca', quantity: 40, condition: 'unknown' }).lines, [['Marca', '—'], ['Modelo', '—'], ['Cantidad', '40'], ['Estado', '—'], ['Valor total', '—']]);
 });
 
 const photo = (n) => ({ path: `p/${n}.jpg`, url: `https://x/${n}.jpg` });

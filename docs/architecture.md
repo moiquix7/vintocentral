@@ -219,22 +219,26 @@ Audit trail of every change to an article, for **admin** and **editor** (`histor
 Button **Modo fácil** in the header of *Artículos* (next to *Registrar artículo*) and of the full form
 (CLAUDE.md "Button Modo facil - Registrar Articulo", WCAG, senior-friendly). `asset-easy.view.js`:
 
-1. **One question per screen** with `shared/stepper.js`: *¿Cómo se llama el artículo?* (+ similar
-   names) → *¿Qué tipo de artículo es?* → *¿Qué departamento lo cuida?* (pre-filled with the user's) →
+1. **One question per screen** with `shared/stepper.js`, and **every field of the full form**
+   (CLAUDE.md: "Include all fields required to register an item"); optional screens say so and
+   «Seguir» skips them: *¿Cómo se llama el artículo?* (+ similar names) → *¿Cómo es?* (descripción,
+   optional) → *¿Qué tipo de artículo es?* → *¿Qué departamento lo cuida?* (pre-filled with the user's) →
    *¿Dónde está?* → *¿En qué estado está?* (Bueno) → *¿Está disponible?* (+ motivo when not) →
-   *¿Cuántos hay?* (1) → *¿Qué dice su etiqueta?* (marca, modelo, nro. de serie, código — optional) →
-   *¿Está empotrado o asegurado?* (Sí / No, default No) → *¿Tiene fotos?* (optional, gallery or camera)
-   → *Revise y registre*.
+   *¿Cuántos hay?* (1) → *¿Cuánto vale cada uno?* (valor unitario in Bs., optional) → *¿Cuándo se
+   compró?* (fecha de adquisición, optional) → *¿Qué marca y modelo es?* (marca, modelo, nro. de serie,
+   código — optional) → *¿Está empotrado o asegurado?* (Sí / No, default No) → *¿Quiere agregar
+   etiquetas?* (optional) → *¿Algo más que anotar?* (observaciones, optional) → *¿Tiene fotos?*
+   (optional, gallery or camera) → *Revise y registre* (filled optional fields are listed too).
 2. Answers are big radio tiles (`shared/choice.js`, ≥ 56 px); a catalog with a single record comes
    pre-selected. Buttons, text inputs and tiles are enlarged (`.easy-form`).
-3. Progress: "Paso 3 de 11 · ¿Dónde está?" and the progress bar — **no numbered step list** (one
+3. Progress: "Paso 5 de 16 · ¿Dónde está?" and the progress bar — **no numbered step list** (one
    question per screen: the bar is enough; `createStepper({ stepList: false })`). Buttons **Volver** /
    **Seguir**; the last screen shows **Registrar**.
 4. Saved with `createAsset()` — the same validation and duplicate check as the full form (an error
    opens the question that holds it). Then a confirmation screen: big ✓ **¡Registrado!**, the
    article name, and *Ver artículo* / *Ir a Artículos* / *Registrar otro*.
-- Not asked (to keep it short): descripción, etiquetas, valor, fecha de adquisición and observaciones;
-  they can be completed later with *Editar*.
+- The amount input (two decimals on change) is shared with the full form: `amountInput()` in
+  `asset-form-parts.js`.
 
 ## Inventory-taking (`#/inventory`)
 
@@ -413,17 +417,21 @@ The first two reports share the same design (header, footer, minimalist table):
      with *Hacer principal*); articles without photo print "Sin foto".
 
    PDF content by format (common header, signatures and footer below):
-   - **Sin fotos** — the minimalist table: Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie,
-     Cantidad, Estado, **Observaciones** ("Motivo: …" only while the article is not available, and its
-     notes, one per line; "—" when empty — the same text as the inventory-taking report, from
-     `remarkLines()` in `asset.model.js`).
+   - **Sin fotos** — the minimalist table: Fecha de adquisición, **Artículo** (the name in bold and, under
+     it, the description in normal weight), Marca, Modelo, Nro. de serie, Cantidad, Estado, **Valor total**
+     and **Observaciones** ("Motivo: …" only while the article is not available, and its notes, one per
+     line; "—" when empty — the same text as the inventory-taking report, from `remarkLines()` in
+     `asset.model.js`).
+   - **Valor total** = unit value × quantity (`totalValueOf()` in `asset.model.js`, computed in cents;
+     the same amount as the *Costo* of the ACMS report), printed `Bs. 1,234.50`; "—" when the article has
+     no value.
    - **Con fotos** — one **card per article**, 2 columns × 2 rows per page (senior-friendly): a large
      photo (56 mm square frame, whole photo shown, not cropped) on the left and, on the right, the
      article name (bold, large, up to 2 lines); under it the **description** and the **Observaciones**
      (bold label, then the same text as the table column: "Motivo: …" while not available and the notes,
-     joined in one paragraph); and *Marca*, *Modelo*, *Cantidad* and *Estado* in large print, anchored
-     to the bottom of the card. Description and observations share the lines that fit between the name
-     and the details (3 with a 2-line name, 4 with a 1-line name): `shareLines()` gives them out in
+     joined in one paragraph); and *Marca*, *Modelo*, *Cantidad*, *Estado* and *Valor total* in large
+     print, anchored to the bottom of the card. Description and observations share the lines that fit
+     between the name and the details (2 with a 2-line name, 3 with a 1-line name): `shareLines()` gives them out in
      turns, description first, and a text that needs fewer lines leaves the rest to the other; "..."
      when a text is cut; an empty text takes no line.
      Card positions are computed by the pure helper `layoutCards()` (tested).
@@ -479,9 +487,8 @@ Common design (CLAUDE.md "REPORT DESIGN") of reports 1 and 2; drawing helpers sh
     departamentos"), report date and *Reportado por*; right: the IASD logo (`APP.logo`) and the
     church name. A muted line lists the other filters only when some are applied. If the logo cannot
     be loaded the report is still produced without it.
-  - **Table** — Fecha de adquisición, Artículo, Marca, Modelo, Nro. de serie, Cantidad, Estado
-    (+ Observaciones in the articles report *Sin fotos*). Plain style: soft header, thin row separators, no value columns. (Articles report *Con fotos*:
-    cards instead of the table, see above.)
+  - **Table** — minimalist: plain style, soft header, thin row separators. Columns per report (see
+    above); the articles report *Con fotos* prints cards instead of the table.
   - **Signatures** after the table / cards (on a new page if they do not fit): in the articles report three
     lines labelled *Anciano del Departamento*, *Líder entrante* and *Líder saliente*; in the
     inventory-taking report the two described above.
@@ -564,6 +571,14 @@ dialog (tipo de artículo, departamento, ubicación) and the three cards of Mi p
   `minmax(min(100%, 14rem), 1fr)` and long words wrap without being cut. The shell grid uses
   `minmax(0, 1fr)` + `.app-main { min-width: 0 }`, so any page shrinks to the screen instead of
   widening it.
+  - Fields never set a minimum width: inputs / selects / textareas have `min-width: 0` (a text input's
+    default width, ~20 characters, did not fit inside a card on a 320 px phone) and `.field` is one
+    `minmax(0, 1fr)` column.
+  - Phones (≤ 700 px): the **Anterior / Siguiente** row is two equal columns that can shrink
+    (`minmax(0, 1fr)`, smaller side padding, the label may wrap), and a card that frames a stepper
+    (e.g. the report forms) uses a smaller padding.
+  - Checked at 320, 360 and 414 px wide (e.g. *Informe ACMS → 3. Responsables*, ten fields): every
+    field and button stays inside the screen.
 - Not steppers (they are not data-entry forms): the **login** (two fields that browsers and password
   managers fill together; a separate password step would hide the username they need), search /
   filter / sort bars, the report option cards (live count + download), the inventory grid (saves on

@@ -6,7 +6,7 @@
 import { ACMS_REPORT, CONDITIONS, LIMITS } from '../../config/app-config.js';
 import { cleanText, isIsoDate } from '../../shared/validation.js';
 import { formatCurrency, formatNumber } from '../../shared/format.js';
-import { remarkLines } from '../assets/asset.model.js';
+import { remarkLines, totalValueCents, totalValueOf } from '../assets/asset.model.js';
 
 const L = LIMITS.acmsReport;
 
@@ -73,16 +73,12 @@ export function acmsShortDate(isoDate) {
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const quantityOf = (asset) => (Number.isInteger(asset.quantity) && asset.quantity > 0 ? asset.quantity : 1);
-const unitCents = (asset) => (Number.isFinite(asset.value) && asset.value > 0 ? Math.round(asset.value * 100) : 0);
-
 /** Line cost = unit value × quantity, in Bolivianos (0 when the article has no value). */
-export function lineCost(asset) {
-  return (unitCents(asset) * quantityOf(asset)) / 100;
-}
+export const lineCost = totalValueOf;
 
 /** Sum of every line cost, computed in cents so the total has no rounding drift. */
 export function totalCost(assets) {
-  return assets.reduce((sum, asset) => sum + unitCents(asset) * quantityOf(asset), 0) / 100;
+  return assets.reduce((sum, asset) => sum + totalValueCents(asset), 0) / 100;
 }
 
 /** "Silla plástica (Rimax · Tonga)", or only the name. */

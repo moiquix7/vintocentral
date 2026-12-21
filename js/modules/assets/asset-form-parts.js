@@ -5,6 +5,7 @@
  * - createPhotoState() / photoSection(): up to LIMITS.asset.photos photos, from the device or the camera,
  *   compressed before upload; the first one is the foto principal («Hacer principal» changes it).
  * - reviewBox(): "Revise antes de guardar" summary.
+ * - amountInput(): the "Valor unitario" input (Bs., always shown with two decimals).
  * - defaultDepartment(), missingCatalogsNotice().
  */
 import { h, icon, inventoryLoader, mount } from '../../core/dom.js';
@@ -13,7 +14,9 @@ import { notify, handleError } from '../../core/notify.js';
 import { LIMITS } from '../../config/app-config.js';
 import { compressImage } from '../../shared/image.js';
 import { isCameraSupported, takePhoto } from '../../shared/camera.js';
-import { formatNumber } from '../../shared/format.js';
+import { amountInputValue, formatNumber } from '../../shared/format.js';
+import { input } from '../../shared/form.js';
+import { hasAtMostTwoDecimals, toNumber } from '../../shared/validation.js';
 import { assetStore } from './asset.store.js';
 import { categoryStore, catalogLookups } from '../catalogs/catalog.store.js';
 import { sanitizePhotos, findSimilarAssets, moveToFront } from './asset.model.js';
@@ -263,6 +266,30 @@ export function reviewBox() {
   const node = h('section', { class: 'field--wide review', 'aria-label': 'Resumen' }, h('h3', null, 'Revise antes de guardar'), list);
   const update = (rows) => mount(list, rows.map(([label, value]) => [h('dt', null, label), h('dd', null, String(value))]));
   return { node, update };
+}
+
+/**
+ * "Valor unitario" input in Bolivianos. Amounts always show two decimals ("150" → "150.00"); values with
+ * more decimals are left as typed, so the validation message reports them instead of rounding silently.
+ * @param {number|null|undefined} value initial amount (empty when not a number)
+ * @param {object} [props] extra input attributes (e.g. a class)
+ */
+export function amountInput(value, props = {}) {
+  const control = input({
+    type: 'number',
+    inputmode: 'decimal',
+    min: 0,
+    max: LIMITS.asset.maxValue,
+    step: '0.01',
+    placeholder: '0.00',
+    value: amountInputValue(value),
+    ...props,
+  });
+  control.addEventListener('change', () => {
+    const amount = toNumber(control.value);
+    if (Number.isFinite(amount) && amount >= 0 && hasAtMostTwoDecimals(amount)) control.value = amountInputValue(amount);
+  });
+  return control;
 }
 
 export function missingCatalogsNotice() {

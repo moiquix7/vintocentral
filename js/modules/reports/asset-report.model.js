@@ -1,13 +1,26 @@
 /**
  * Pure helpers of the "Informe de artículos" (no DOM, no PDF library), tested in tests/report.service.test.js.
  *   - formats: "Sin fotos" → minimalist table · "Con fotos" → one card per article with a large photo
+ *   - both show the name, the description and the value of all the units (unit value × quantity)
  *   - table rows, card texts, the photo of each card (the foto principal) and the card positions on the pages
  */
 import { CONDITIONS } from '../../config/app-config.js';
-import { formatDate, formatNumber } from '../../shared/format.js';
-import { remarkLines } from '../assets/asset.model.js';
+import { formatCurrency, formatDate, formatNumber } from '../../shared/format.js';
+import { remarkLines, totalValueOf } from '../assets/asset.model.js';
 
-export const REPORT_COLUMNS = Object.freeze(['Fecha de adquisición', 'Artículo', 'Marca', 'Modelo', 'Nro. de serie', 'Cantidad', 'Estado', 'Observaciones']);
+export const REPORT_COLUMNS = Object.freeze([
+  'Fecha de adquisición',
+  'Artículo',
+  'Marca',
+  'Modelo',
+  'Nro. de serie',
+  'Cantidad',
+  'Estado',
+  'Valor total',
+  'Observaciones',
+]);
+/** Index of the «Artículo» column: the name (bold) and, under it, the description. */
+export const ARTICLE_COLUMN = 1;
 export const SIGNATURES = Object.freeze(['Anciano del Departamento', 'Líder entrante', 'Líder saliente']);
 
 /** Report formats (CLAUDE.md "REPORT DESIGN"). */
@@ -15,16 +28,41 @@ export const REPORT_FORMATS = Object.freeze({ cards: 'cards', table: 'table' });
 
 const orDash = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '—');
 
+/** A text in one paragraph ('' when empty). */
+const oneParagraph = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '');
+
+/** Value of all the units ("Bs. 1,234.50"), or "—" when the article has no value. */
+export function totalValueText(asset) {
+  const total = totalValueOf(asset);
+  return total > 0 ? formatCurrency(total) : '—';
+}
+
+/**
+ * The «Artículo» cell: the name and, when there is one, the description (one paragraph).
+ * The PDF prints the name in bold and the description under it in normal weight.
+ * @returns {{ name: string, description: string }}
+ */
+export function articleCell(asset) {
+  return { name: orDash(asset.name), description: oneParagraph(asset.description) };
+}
+
+/** Text of the «Artículo» cell: the name and, on the next line, the description (when there is one). */
+export function articleCellText(asset) {
+  const { name, description } = articleCell(asset);
+  return description ? `${name}\n${description}` : name;
+}
+
 /** Table rows ("Sin fotos"), in REPORT_COLUMNS order. */
 export function buildReportRows(assets) {
   return assets.map((asset) => [
     asset.acquisitionDate ? formatDate(asset.acquisitionDate) : '—',
-    asset.name,
+    articleCellText(asset),
     orDash(asset.brand),
     orDash(asset.model),
     orDash(asset.serialNumber),
     formatNumber(asset.quantity),
     CONDITIONS[asset.condition] ?? '—',
+    totalValueText(asset),
     remarkLines(asset).join('\n') || '—',
   ]);
 }
@@ -34,19 +72,20 @@ export const CARD_REMARKS_LABEL = 'Observaciones:';
 
 /**
  * Texts of one card ("Con fotos"): the name, the description and the observations (one paragraph each,
- * '' when empty) and four labelled lines.
+ * '' when empty) and five labelled lines (Marca, Modelo, Cantidad, Estado, Valor total).
  * @returns {{ title: string, description: string, remarks: string, lines: Array<[string, string]> }}
  */
 export function buildCardFields(asset) {
   return {
     title: orDash(asset.name),
-    description: typeof asset.description === 'string' ? asset.description.replace(/\s+/g, ' ').trim() : '',
+    description: oneParagraph(asset.description),
     remarks: remarkLines(asset).join(' · ').replace(/\s+/g, ' '),
     lines: [
       ['Marca', orDash(asset.brand)],
       ['Modelo', orDash(asset.model)],
       ['Cantidad', formatNumber(asset.quantity)],
       ['Estado', CONDITIONS[asset.condition] ?? '—'],
+      ['Valor total', totalValueText(asset)],
     ],
   };
 }
