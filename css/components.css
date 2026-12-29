@@ -37,7 +37,8 @@
 /* Forms */
 fieldset { border: 1px solid var(--border); margin: 0; min-width: 0; }
 legend { font-weight: 700; font-size: 1.1rem; padding: 0 var(--space-2); color: var(--primary); }
-.form-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* As many fields per row as fit, up to 4 on wide screens. */
+.form-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, 22%)), 1fr)); }
 .field--wide, .form-grid > legend { grid-column: 1 / -1; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); align-content: start; }
 .field label { font-weight: 600; color: var(--label); }
@@ -171,7 +172,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .search-box { position: relative; }
 .search-box .icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--muted); }
 .search-input { padding-left: 2.4rem; }
-.filters { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: center; }
+.filters { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: center; }
 
 /* Tables (turn into cards on small screens and in focus mode) */
 .table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); margin-bottom: var(--space-4); }
@@ -260,7 +261,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 /* Thumbnails and galleries */
 .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-small); background: var(--surface-alt); }
 .thumb--empty { display: grid; place-items: center; color: var(--muted); }
-.gallery { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.gallery { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 30%, 320px), 1fr)); }
 .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-small); border: 1px solid var(--border); }
 .gallery--edit li { display: grid; gap: var(--space-2); align-content: start; }
 /* Foto principal: badge over the photo and a thicker frame (asset-form-parts.js) */
@@ -296,9 +297,18 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 }
 
 /* Details list */
-.details { display: grid; grid-template-columns: minmax(120px, 35%) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.details { display: grid; grid-template-columns: minmax(6.5rem, 35%) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
+/* Wide card: two or three label / value pairs per row. */
+.card:has(> .details) { container: details / inline-size; }
+@container details (min-width: 40rem) {
+  .details { grid-template-columns: repeat(2, minmax(8rem, 1fr) minmax(0, 2fr)); }
+}
+@container details (min-width: 90rem) {
+  .details { grid-template-columns: repeat(3, minmax(8rem, 1fr) minmax(0, 2fr)); }
+}
 .details dt { color: var(--muted); }
-.details dd { margin: 0; }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.details + .stack-tight { margin-top: var(--space-4); }
 
 /* Catalog item lists */
 .item-list { list-style: none; padding: 0; margin: var(--space-4) 0 0; }
@@ -507,16 +517,151 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
   .timeline-item { margin-left: var(--space-1); padding-left: var(--space-4); }
 }
 
-/* Home: latest activity timeline (reuses .timeline) */
-.timeline-meta { margin: 0; font-size: 0.95rem; }
-/* Home timeline: cuándo / quién / dónde, one icon per line (CLAUDE.md "less text, more icons") */
-.timeline-line { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
-.timeline-line > .icon { flex: none; width: 1.15em; height: 1.15em; margin-top: 0.15em; color: var(--primary); }
-.timeline-line time { font-weight: 650; }
-/* Ver / Editar share the row; when there is no room each one takes the full width (never overflows). */
-.timeline-actions { margin-top: var(--space-2); max-width: 26rem; }
-.timeline-actions > .btn { flex: 1 1 7rem; min-width: 0; }
-.timeline-item--latest::before { background: var(--accent); }
+/* Wide area: what changed goes to the right of each change; still one single vertical line. */
+.timeline { container: timeline / inline-size; }
+@container timeline (min-width: 60rem) {
+  .timeline-item { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-6); align-items: start; }
+  .timeline-item > .changes { grid-area: 1 / 2 / span 2; margin-top: 0; }
+}
+
+/*
+ * Overview pages (Inicio, Tablero): use the whole screen. The layout follows the width of the content area (container
+ * queries in rem, so a larger text size also counts). See docs/architecture.md, "Home" and "Dashboard".
+ */
+.wide { container: page / inline-size; }
+.page-subtitle { margin: var(--space-1) 0 0; }
+.wide .card { margin-bottom: 0; }
+.home-grid, .home-charts { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+
+/* Indicators as separate cards: label and big number on the left, icon on the right. */
+.kpis--cards { gap: var(--space-4); grid-template-columns: minmax(0, 1fr); background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.kpis--cards .kpi {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: var(--space-1) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.kpis--cards .kpi-icon { grid-area: 1 / 2 / span 2; margin: 0; border: 0; background: var(--primary-soft); color: var(--primary); }
+.kpis--cards .kpi-label, .kpis--cards .kpi-row { grid-column: 1; }
+.kpis--cards .kpi-value { font-size: 2.2rem; }
+
+/* Charts: total next to the title, slim rounded bars, every bar starting and ending at the same place. */
+.wide .chart-card { container: chart / inline-size; display: flex; flex-direction: column; }
+.wide .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.wide .chart-summary { margin: 0; }
+.wide .bars { flex: 1; align-content: space-between; }
+.wide .bars li { grid-template-columns: minmax(0, 36%) minmax(0, 1fr) 6.5rem; }
+.wide .bar-label { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.wide .bars--count li { grid-template-columns: minmax(0, 36%) minmax(0, 1fr) 3rem; }
+.wide .bar-value small { display: inline-block; min-width: 3.4em; }
+.wide .bar-track { height: 12px; border-radius: 999px; }
+.wide .bar-fill { min-width: 3px; border-radius: 999px; }
+
+/* X axis of a bar list: its name and range, at the bottom of the card. */
+.bar-axis {
+  display: flex; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) 0 0; padding-top: var(--space-3);
+  border-top: 1px solid var(--border); color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums;
+}
+.wide .stackbar { height: 14px; border-radius: 999px; }
+
+/* Tablero */
+.dashboard > * + * { margin-top: var(--space-4); }
+.dashboard > .kpis, .dashboard > .page-header { margin-bottom: 0; }
+.dashboard-status, .dashboard-groups { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+/* Different number of rows side by side: rows keep their pace and the axis stays at the bottom. */
+.dashboard .bars { align-content: start; }
+/* The icon only shares the first line, so long amounts have the whole width of the card. */
+.dashboard .kpi { align-content: start; }
+.dashboard .kpi-icon { grid-row: 1; }
+.dashboard .kpi-label { align-self: center; }
+.dashboard .kpi > :not(.kpi-icon, .kpi-label) { grid-column: 1 / -1; }
+.dashboard .kpi-value { font-size: 1.9rem; }
+.dashboard .kpi-link { margin-top: 0; }
+.dashboard .kpi--alert { border-color: var(--danger); }
+.dashboard .shortcuts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.dashboard .shortcut { height: 100%; }
+
+/* Últimos movimientos: newest first, one single vertical line with a point per event. */
+.home-recent { container: recent / inline-size; min-width: 0; }
+.home-recent-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.home-recent-head h2 { margin: 0; }
+.home-recent-all { display: inline-flex; align-items: center; min-height: var(--touch); margin-block: -0.5rem; font-weight: 650; white-space: nowrap; }
+.activity { list-style: none; margin: var(--space-4) 0 0; padding: 0; }
+/* No gap between items: their left borders join into one continuous line. */
+.activity-item {
+  position: relative; display: grid; gap: var(--space-1) var(--space-4); min-width: 0;
+  margin-left: 6px; padding: 0 0 var(--space-4) var(--space-5); border-left: 2px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.activity-item:last-child { padding-bottom: 0; }
+.activity-item::before {
+  content: ""; position: absolute; left: -8px; top: 0.45rem; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--surface); border: 2px solid var(--primary);
+}
+.activity-item--latest::before { background: var(--primary); }
+.activity-what { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: 1.05rem; }
+.activity-what .badge { white-space: normal; border-radius: var(--radius-small); }
+.activity-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 0.95rem; }
+.activity-fact { display: inline-flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.activity-fact > .icon { margin-top: 0.15em; color: var(--primary); }
+.activity-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.activity-actions > .btn { flex: 1 1 6rem; min-width: 0; }
+
+@container page (min-width: 22rem) {
+  .kpis--cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container page (max-width: 35.99rem) {
+  .kpis--cards .kpi { padding: var(--space-3); }
+}
+@container page (min-width: 36rem) {
+  .home-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container page (min-width: 50rem) {
+  .kpis--cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container page (min-width: 76rem) {
+  .home-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .home-charts { grid-template-columns: minmax(0, 1fr); }
+}
+/* Tablero: five indicators (2 + 2 + 1, 3 + 2 or 5 in a row) and its rows of charts. */
+@container page (min-width: 22rem) {
+  .dashboard .kpi:last-child { grid-column: 1 / -1; }
+}
+@container page (min-width: 36rem) {
+  .dashboard-status, .dashboard-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-groups > :last-child { grid-column: 1 / -1; }
+}
+@container page (min-width: 50rem) {
+  .dashboard .kpis--cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dashboard .kpi { grid-column: span 2; }
+  .dashboard .kpi:nth-child(n + 4) { grid-column: span 3; }
+  .dashboard .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container page (min-width: 72rem) {
+  .dashboard-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dashboard-groups > :last-child { grid-column: auto; }
+}
+@container page (min-width: 84rem) {
+  .dashboard .kpis--cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dashboard .kpi, .dashboard .kpi:nth-child(n + 4) { grid-column: auto; }
+  .dashboard .shortcuts { grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); }
+}
+@container chart (min-width: 24rem) {
+  .wide .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+}
+/* Narrow chart card: name and number on the first line, the bar below at full width. */
+@container chart (max-width: 24rem) {
+  .wide .bars li, .wide .bars--count li { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); }
+  .wide .bar-track { grid-area: 2 / 1 / auto / span 2; }
+}
+/* Wide card: the buttons go to the right of the event. */
+@container recent (min-width: 32rem) {
+  .activity-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .activity-actions { grid-area: 1 / 2 / span 2; flex-wrap: nowrap; align-self: center; }
+  .activity-actions > .btn { flex: none; }
+}
+/* Focus mode: one thing at a time. */
+:root[data-focus-mode="on"] .home-charts,
+:root[data-focus-mode="on"] .dashboard-status,
+:root[data-focus-mode="on"] .dashboard-groups { grid-template-columns: minmax(0, 1fr); }
 .badge--activity-created { background: var(--success-soft); color: var(--success); }
 .badge--activity-updated { background: var(--info-soft); color: var(--primary); }
 .badge--activity-checked { background: var(--surface-alt); color: var(--label); border: 1px solid var(--border); }
@@ -542,8 +687,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 
 /* "Registros" list pages */
 .back-link { display: inline-flex; align-items: center; gap: var(--space-1); padding-left: 0; text-decoration: none; }
-.record-list { margin-top: 0; }
-.record-list li:first-child { border-top: 0; }
+.record-list { margin-top: 0; display: grid; column-gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
 .record-info { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
 .usage-chip { padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--primary-soft); color: var(--label); font-weight: 650; }
 .usage-chip--none { background: var(--surface-alt); color: var(--muted); }
@@ -594,33 +738,8 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 :root[data-focus-mode="on"] .kpi--pulse { animation: none; }
 .kpi-link { display: inline-block; margin-top: var(--space-2); color: var(--primary); font-weight: 650; text-decoration: underline; }
 
-/*
- * Horizontal bar chart with axes (Y = items, X = count). Rows and the X axis share the same two
- * columns (label | plot), so ticks and dashed grid lines line up with the bars. The value is written
- * right after each bar (the scale keeps headroom for it).
- */
-.axis-chart { --label-col: clamp(80px, 30%, 200px); --col-gap: var(--space-3); }
-.axis-plot { position: relative; }
-.axis-grid { position: absolute; top: 0; bottom: 0; left: calc(var(--label-col) + var(--col-gap)); right: 0; pointer-events: none; }
-.axis-gridline { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--border); }
-.axis-bars { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.axis-bars li, .axis-x { display: grid; grid-template-columns: var(--label-col) 1fr; column-gap: var(--col-gap); align-items: center; }
-.axis-bars li { border-radius: var(--radius-small); }
-.axis-bars li:hover { background: color-mix(in srgb, var(--primary-soft) 60%, transparent); }
-.axis-track { position: relative; height: 26px; }
-.axis-fill { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--primary); border-radius: 0 4px 4px 0; }
-.axis-value {
-  position: absolute; top: 50%; transform: translateY(-50%); margin-left: var(--space-2);
-  font-size: 0.9rem; font-weight: 650; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums;
-}
-.axis-x { margin-top: var(--space-2); }
-.axis-ticks { position: relative; height: 1.4em; }
-.axis-tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.axis-tick:first-child { transform: none; }
-.axis-tick:last-child { transform: translateX(-100%); }
-.axis-title { margin: var(--space-1) 0 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
 @media (forced-colors: active) {
-  .axis-fill, .bar-fill { forced-color-adjust: none; background: CanvasText; }
+  .bar-fill { forced-color-adjust: none; background: CanvasText; }
 }
 
 /*
@@ -700,6 +819,9 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 :root[data-focus-mode="on"] .stepper-steps { grid-template-columns: 1fr; }
 .modal-actions:empty { display: none; }
 /* A stepper inside a card (Mi perfil): the card already frames it. */
+/* Mi perfil: cards side by side when there is room. */
+.card-columns { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); }
+.card-columns > .card { margin-bottom: 0; min-width: 0; }
 .form-card > h2 { margin-bottom: var(--space-3); }
 .form-card .stepper-panel { border-radius: var(--radius-small); padding: var(--space-4); }
 /* Last step of the article form: what will be saved */
@@ -758,9 +880,8 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
  * Wide area: a fixed-layout table that always fits (fixed widths for name, status, quantity, value and
  * actions; type, department and location share the rest and wrap). Narrow area (< 66rem, also with a
  * larger text size) or focus mode: one card per article, details in a wrapping grid with labels.
- * The page may use up to 1400px on wide screens so the table has room (layout.css stays 1200px elsewhere).
+ * Very wide area (>= 90rem): more room for the name and the buttons in one row.
  */
-.app-main:has(.asset-results) { max-width: 1400px; }
 .asset-results { container-type: inline-size; }
 .asset-table { table-layout: fixed; }
 .asset-table th, .asset-table td { padding: var(--space-3) var(--space-2); overflow-wrap: break-word; hyphens: auto; }
@@ -782,6 +903,11 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 /* A long badge may wrap inside its cell instead of widening the table. */
 .asset-status .badge { white-space: normal; border-radius: var(--radius-small); }
 
+@container (min-width: 90rem) {
+  .asset-table th.col-name { width: 24rem; }
+  .asset-table th.col-actions { width: 16rem; }
+  .asset-table .col-actions .button-row { flex-direction: row; }
+}
 @container (max-width: 66rem) {
   .asset-table,
   .asset-table tbody { display: block; width: 100%; border: 0; background: none; }
@@ -848,6 +974,10 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .user-table .col-actions .button-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .user-table .col-name .person { min-width: 0; }
 
+@container (min-width: 80rem) {
+  .user-table th.col-actions { width: 34rem; }
+  .user-table .col-actions .button-row { flex-direction: row; }
+}
 @container (max-width: 52rem) {
   .user-table,
   .user-table tbody { display: block; width: 100%; border: 0; background: none; }

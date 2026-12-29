@@ -1,4 +1,4 @@
-/** Home page: latest article activity. Pure (no DOM, no Firebase). */
+/** Home page: latest article activity and record counts. Pure (no DOM, no Firebase). */
 
 /** What happened in an article's latest write, with the label shown on the home timeline. */
 export const ACTIVITY = Object.freeze({
@@ -41,6 +41,16 @@ export function writerOf(asset, me = {}) {
   const writer = asset?.updatedBy ?? asset?.createdBy;
   if (writer && writer === me.uid && me.name) return me.name;
   return UNKNOWN_WRITER;
+}
+
+/**
+ * How many catalog records (tipos, ubicaciones) have at least one article. Groups without a valid record
+ * ("Sin tipo", "Sin ubicación") are not counted.
+ * @param {Array<{ key: string }>} groups rows of `computeStats()` (byType, byLocation)
+ * @param {(id: string) => object | null} getRecord
+ */
+export function countInUse(groups, getRecord) {
+  return groups.filter((group) => group.key && getRecord(group.key)).length;
 }
 
 /**

@@ -234,7 +234,7 @@ export async function render(container) {
     });
 
     mount(body, stepper.form);
-    stepper.goTo(0);
+    stepper.focusFirstField();
   }
 
   /** Final screen: "¡Registrado!" */

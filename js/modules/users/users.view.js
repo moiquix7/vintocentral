@@ -137,6 +137,7 @@ export async function render(container) {
     summary,
     results,
   );
+  search.focus();
   await reload();
   return () => {
     disposed = true;

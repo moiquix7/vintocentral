@@ -1,5 +1,5 @@
 /**
- * Application shell for signed-in pages: header (logo, user menu), navigation filtered by
+ * Application shell for signed-in pages: header (project title, user menu), navigation filtered by
  * permission, and <main id="main"> where views render.
  * The user menu (avatar button) holds: Mi perfil, appearance (theme, colors, focus mode,
  * text size) and Salir. A sun/moon button next to it switches light ↔ dark in one tap.
@@ -9,8 +9,9 @@
 import { h, icon, mount } from '../../core/dom.js';
 import { session, endSession } from '../../core/session.js';
 import { navigate } from '../../core/router.js';
-import { APP, ROLES } from '../../config/app-config.js';
+import { ROLES } from '../../config/app-config.js';
 import { avatar } from '../../shared/avatar.js';
+import { brand, copyrightFooter } from '../../shared/brand.js';
 import { appearanceControls, themeToggle } from '../../shared/appearance.js';
 import { NAV_ITEMS } from '../../config/navigation.js';
 
@@ -184,7 +185,7 @@ function build(root) {
     'nav',
     { class: 'app-nav', id: 'app-nav', 'aria-label': 'Menú principal' },
     h('div', { class: 'nav-head' }, h('span', { class: 'nav-head-title' }, 'Menú'), closeButton),
-    buildNav(),
+    h('div', { class: 'nav-content' }, buildNav(), copyrightFooter()),
   );
   const backdrop = h('div', { class: 'nav-backdrop', hidden: true, 'aria-hidden': 'true' });
   const menuButton = h(
@@ -207,12 +208,7 @@ function build(root) {
     'header',
     { class: 'app-header' },
     menuButton,
-    h(
-      'a',
-      { class: 'brand', href: '#/home' },
-      h('img', { src: APP.logo, alt: '', width: '36', height: '36', class: 'brand-logo' }),
-      h('span', { class: 'brand-name' }, APP.name),
-    ),
+    brand({ href: '#/home' }),
     h('div', { class: 'header-actions' }, toggle.node, menu.node),
   );
   mount(root, skip, header, h('div', { class: 'app-body' }, nav, main), backdrop);

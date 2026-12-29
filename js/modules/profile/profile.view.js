@@ -237,10 +237,14 @@ export async function render(container) {
   mount(
     container,
     pageHeader('Mi perfil'),
-    profileForm(profile, photo),
-    emailForm(profile),
-    passwordForm(),
-    h('section', { class: 'card' }, h('h2', null, 'Apariencia'), appearance.node),
+    h(
+      'div',
+      { class: 'card-columns' },
+      profileForm(profile, photo),
+      emailForm(profile),
+      passwordForm(),
+      h('section', { class: 'card' }, h('h2', null, 'Apariencia'), appearance.node),
+    ),
   );
   return () => {
     photo.dispose();
