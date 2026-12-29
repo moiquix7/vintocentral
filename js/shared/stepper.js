@@ -9,6 +9,7 @@
  *   every step.
  * - `stepList`: show the numbered step list (default: up to MANY_STEPS steps). Modo fácil passes false:
  *   one question per screen, the status line and the bar are enough.
+ * - `focusFirstField()` puts the focus on the first field (call it when the form opens).
  * - `reset()` empties the fields and returns to the first step (forms that stay on screen after saving).
  * - `revealErrors(fields)` opens the step holding the first invalid field; pass it to
  *   runSubmit(..., { onInvalid }) so errors returned by a service become visible.
@@ -137,6 +138,12 @@ export function createStepper({
     if (focus) legends[index].focus();
   }
 
+  /** Puts the focus on the first field of the current step (e.g. when the form opens). */
+  function focusFirstField() {
+    const fields = panels[current].querySelectorAll('input:not([type="hidden"]), select, textarea');
+    ([...fields].find((node) => !node.disabled && !node.closest('[hidden]')) ?? legends[current]).focus();
+  }
+
   /** Siguiente: only when the current step is valid. */
   function advance() {
     const errors = stepErrors(current);
@@ -181,6 +188,7 @@ export function createStepper({
     form,
     submitButton,
     goTo,
+    focusFirstField,
     revealErrors,
     reset,
     get current() {

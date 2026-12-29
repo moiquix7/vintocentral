@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNKNOWN_WRITER, activityOf, recentActivity, writerOf } from '../js/modules/home/home.model.js';
+import { UNKNOWN_WRITER, activityOf, countInUse, recentActivity, writerOf } from '../js/modules/home/home.model.js';
 
 const ts = (millis) => ({ toMillis: () => millis });
 
@@ -29,4 +29,11 @@ test('who: the stamped name, else my own name for my writes, else "Sin registro"
   assert.equal(writerOf({ createdBy: 'u1' }, me), 'Ana');
   assert.equal(writerOf({ updatedBy: 'u2' }, me), UNKNOWN_WRITER);
   assert.equal(writerOf({}, undefined), UNKNOWN_WRITER);
+});
+
+test('records in use: only groups that belong to an existing record', () => {
+  const records = new Map([['t1', {}], ['t2', {}], ['unused', {}]]);
+  const getRecord = (id) => records.get(id) ?? null;
+  assert.equal(countInUse([{ key: 't1' }, { key: 't2' }, { key: '' }, { key: 'deleted' }], getRecord), 2);
+  assert.equal(countInUse([], getRecord), 0);
 });

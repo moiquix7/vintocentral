@@ -1,4 +1,13 @@
-/* Page structure: header, side navigation, main area, grids. */
+/* Page structure: header, side navigation, main area, footer, grids. */
+/* Full-height column: the footer stays at the bottom of the screen on short pages. */
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+#app > .app-body, #app > .login { flex: 1; }
+.app-footer {
+  padding: var(--space-3) var(--space-4); text-align: center; color: var(--muted);
+  background: var(--surface); border-top: 1px solid var(--border);
+}
+.app-footer small { font-size: 0.9rem; }
+
 .app-header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
   flex-wrap: wrap;
@@ -8,7 +17,8 @@
   position: sticky; top: 0; z-index: 10;
 }
 .brand { display: flex; align-items: center; gap: var(--space-2); text-decoration: none; min-width: 0; flex: 1 1 auto; }
-.brand-logo { object-fit: contain; }
+.brand-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-small); background: var(--primary); color: var(--on-primary); }
+.brand-icon .icon { width: 24px; height: 24px; }
 .brand-name { font-weight: 700; font-size: 1.1rem; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header-actions { display: flex; align-items: center; gap: var(--space-2); }
 .theme-toggle { color: var(--primary); border-radius: 50%; }
@@ -45,7 +55,7 @@
 .menu-title { font-weight: 700; color: var(--label); margin-bottom: var(--space-2); }
 
 /* minmax(0, 1fr) + min-width: 0: the content shrinks to the screen instead of widening the page. */
-.app-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 64px); }
+.app-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
 /*
  * Side menu, touch friendly (phone, tablet, touch-screen PC): big rows with space between them, a pressed
  * state (touch has no hover), no double-tap zoom delay. Wide screens: the list stays in reach (sticky).
@@ -55,7 +65,13 @@
 .nav-head { display: none; }
 .nav-head-title { font-size: 1.2rem; font-weight: 700; color: var(--label); }
 .nav-close { min-height: 52px; font-size: 1.05rem; }
-.nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); position: sticky; top: calc(64px + var(--space-4)); }
+/* Menu on top, copyright at the bottom of the bar; both stay in view while the page scrolls. */
+.nav-content {
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-4);
+  position: sticky; top: calc(64px + var(--space-4)); min-height: calc(100vh - 5rem - 2 * var(--space-4));
+}
+.app-nav .app-footer { padding: var(--space-3) var(--space-2) 0; text-align: left; background: none; }
+.nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .nav-list a {
   display: flex; align-items: center; gap: var(--space-3);
   min-height: 52px; padding: var(--space-2) var(--space-3);
@@ -75,7 +91,7 @@
 .nav-backdrop { display: none; }
 body.nav-locked { overflow: hidden; }
 
-.app-main { padding: var(--space-5); max-width: 1200px; width: 100%; min-width: 0; }
+.app-main { padding: var(--space-5); width: 100%; min-width: 0; }
 .app-main:focus { outline: none; }
 
 .page-header {
@@ -94,7 +110,7 @@ body.nav-locked { overflow: hidden; }
 
 /* Login: church photo under a soft overlay tinted with the chosen palette. */
 .login {
-  display: grid; place-items: center; min-height: 100vh; padding: var(--space-4);
+  display: grid; place-items: center; padding: var(--space-4);
   background-color: var(--bg);
   background-image:
     linear-gradient(160deg, color-mix(in srgb, var(--primary) 28%, transparent), transparent 60%),
@@ -154,6 +170,7 @@ body.nav-locked { overflow: hidden; }
   .app-header .menu-button { display: inline-flex; }
   /* Drawer from the left, over the page; hidden (and out of the tab order) while closed. */
   .app-nav {
+    display: flex; flex-direction: column;
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
     width: min(340px, 86vw); overflow-y: auto; overscroll-behavior: contain;
     padding: var(--space-3) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
@@ -166,7 +183,7 @@ body.nav-locked { overflow: hidden; }
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
     padding: 0 var(--space-1) var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--border);
   }
-  .nav-list { position: static; }
+  .nav-content { position: static; flex: 1 0 auto; min-height: 0; }
   .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgb(15 20 22 / 45%); touch-action: none; }
   .grid-2 { grid-template-columns: 1fr; }
   .app-main { padding: var(--space-4); }
@@ -176,6 +193,15 @@ body.nav-locked { overflow: hidden; }
   /* Phones: the user menu becomes a full-width sheet under the header. */
   .user-box { position: static; }
   .user-menu { left: var(--space-2); right: var(--space-2); width: auto; top: 100%; }
+}
+
+/* Phones: the project title on its own line, complete; the buttons below. */
+@media (max-width: 600px) {
+  .app-header { flex-wrap: wrap; justify-content: space-between; }
+  .app-header .brand { flex: 1 0 100%; order: -1; }
+  .brand-icon { width: 32px; height: 32px; }
+  .brand-name { white-space: normal; line-height: 1.2; }
+  .user-menu { max-height: calc(100vh - 130px); }
 }
 
 /* Focus mode: single column, hide secondary information. */

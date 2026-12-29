@@ -4,7 +4,10 @@
  */
 
 export const APP = Object.freeze({
-  name: 'Vinto Central - Inventario',
+  /** Project title: header of every page and browser tab. */
+  name: 'IASD Vinto Central - Inventario',
+  /** Footer of every page. */
+  copyright: 'Copyright © 2026 IASD Vinto Central. All rights reserved.',
   churchName: 'Iglesia Adventista del Séptimo Día',
   /** Login page heading (h1) and subtitle. */
   churchFullName: 'Iglesia Adventista del Séptimo Día Vinto - Central',
@@ -12,7 +15,7 @@ export const APP = Object.freeze({
   locale: 'es-BO',
   /** Bolivianos, always written before the amount with two decimals: "Bs. 100.00" (shared/format.js). */
   currencySymbol: 'Bs.',
-  /** Single logo file used by the header, login and error screens (favicon: index.html). */
+  /** Single logo file used by the login, error screens and reports (favicon: index.html). */
   logo: 'static/img/logo-iasd.png',
   loginBackground: 'static/img/login-bg.jpg',
   /** Friendly help shown on the login page for anyone who cannot sign in. */

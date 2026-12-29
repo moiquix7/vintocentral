@@ -13,6 +13,7 @@ import { h, icon, mount } from '../../core/dom.js';
 import { session } from '../../core/session.js';
 import { navigateHome } from '../../core/router.js';
 import { APP, LIMITS } from '../../config/app-config.js';
+import { brandHeader, copyrightFooter } from '../../shared/brand.js';
 import { field, input, runSubmit } from '../../shared/form.js';
 import { signIn, requestPasswordReset } from './auth.service.js';
 import { getRememberedUser, saveRememberedUser } from './remembered-user.js';
@@ -148,6 +149,7 @@ export async function render(container) {
 
   mount(
     container,
+    brandHeader(),
     h(
       'main',
       // Absolute URL: a relative url() inside a CSS variable would resolve against css/, not the page.
@@ -162,6 +164,7 @@ export async function render(container) {
         helpBox(),
       ),
     ),
+    copyrightFooter(),
   );
   // A remembered user only needs to type the password.
   (rememberedUser ? password : identifier).focus();

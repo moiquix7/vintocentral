@@ -4,7 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Inventory Management System Church
+Inventory Management System Church Assets.
+
+## Project Title IASD Vinto Central - Inventario
+- mostrar el titulo del proyecto en la parte superior de todas las paginas, con el icono que represente la funcionalidad del sistema y el nombre de la iglesia, en la parte superior izquierda de todas las paginas.
+
+## Copyright 
+- display the following copyright notice at the bottom of the left side bar (at the bottom of the page when there is no side bar, such as the login page): "Copyright © 2026 IASD Vinto Central. All rights reserved."
 
 
 ## Role Agent:
@@ -34,6 +40,7 @@ A web developer senior with 25 years the experience.
  - build a yml file to deploy the application in github page, and configure the firebase.json file to allow the SPA to work properly.
 - all forms must be autoresponsive, with a stepper form, and wizard-style navigation, with clear instructions and progress indicators.
 - less text, more icons, and clear instructions for each step of the process.
+- every page content take advantage of the entire screen, no matter the size of the screen.
 
 ## Architecture
 modular architecture
@@ -84,6 +91,7 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 - display a friendly message "Necesita Ayuda? Contacte al administrador del sistema: Secretario o tesorero de la iglesia" to help users who may be having trouble logging in or accessing the system.
 
 ### USERS PAGE
+- At opening the page, the focus will be on the search bar.
 - The users page will allow administrators to manage user accounts, including creating new accounts, changing roles, deactivating accounts, and sending password reset emails.
 - The page will display a list of users in a grid/table format, with columns for username, name, role, and status (active/inactive).
 - The grid will have the last column with buttons to edit and deactivate the user account (admin only), and will provide options to filter and sort the users by username, name, role, and status.
@@ -139,6 +147,7 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 4. every page will have a search bar to allow users to search for specific records by name or other attributes, and will provide options to filter and sort the records based on different criteria.
 
 ### ARTICULOS PAGE
+- at opening the page, the focus will be on the search bar.
 - The articulos page will allow users to view and manage the fixed assets of the church, with options to create, edit, and delete assets (admin and editors only).
 - The page will display a list of assets in a grid/table format, with columns for asset name, category, department, location, condition, and availability.
 - The grid will have the last column  with buttons to edit and delete the asset (admin and editors only), and will provide options to filter and sort the assets by category, department, location, condition, and availability.
@@ -147,6 +156,7 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 
 
 #### Button Modo facil - Registrar Articulo
+- once clicked Modo facil button, the focus will be on the first field to fill.
 - Apply WCAG accessibility guidelines and senior-friendly design principles, using a simple, minimalist layout with soft colors, appropriate contrast, readable typography, and large, easy-to-press buttons.
 - Display one question per screen.
 - Include all fields required to register an item.
@@ -165,6 +175,7 @@ HTML, JavaScript,css, firebase, firebase authentication, firebase firestore, fir
 7. when the user is typing the name of the asset, the system will display a dropdown list of possible matches based on the existing assets in the database. and will be able to select one of the matches to confirm if exists.
 8. the save event will be controlled, and if the asset already exists, the system will display a message to let the user know that the asset already exists and will not allow them to create a duplicate record.
 9. Fields to fill: Code, name, description,category (tipo articulo),brand,model,Nro Serie,"Empotrado" (checkbox),"Asegurado"(checkbox),department, location, condition, availability, reason for unavailability (if applicable), tags (optional), and up to 4 images (from gallery or camera).
+10. once clicked the Registrar Articulo button, the focus will be on the first field to fill, and the user will be able to navigate through the fields using the Tab key or by clicking on the next field with the mouse.
 
 
 ## REPORTS PAGE

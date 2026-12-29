@@ -109,7 +109,8 @@ async function render() {
     }
     cleanup = typeof result === 'function' ? result : null;
     document.title = `${route.title} · ${APP.name}`;
-    outlet.querySelector('h1')?.focus({ preventScroll: false });
+    // The page title gets the focus, unless the view already put it on a field (search bar, first field).
+    if (!outlet.contains(document.activeElement) || document.activeElement === outlet) outlet.querySelector('h1')?.focus();
   } catch (error) {
     handleError(error, `render ${path}`);
   } finally {

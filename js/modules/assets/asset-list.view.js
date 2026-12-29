@@ -189,6 +189,7 @@ export async function render(container, { query } = {}) {
     results,
   );
   drawResults();
+  search.focus();
 
   const unsubscribers = [assetStore, ...CATALOG_STORES].map((store) => store.subscribe(drawResults));
   return () => {

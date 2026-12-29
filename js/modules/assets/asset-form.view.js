@@ -213,6 +213,7 @@ export async function render(container, { params }) {
 
   const easyLink = editing ? null : h('a', { href: '#/assets/new/easy', class: 'btn btn-secondary btn-easy' }, icon('check'), 'Modo fácil');
   mount(container, pageHeader(title, easyLink), form);
+  if (!editing) stepper.focusFirstField();
   return () => {
     similar.dispose();
     photos.dispose();

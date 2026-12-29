@@ -8,6 +8,7 @@ import { isFirebaseConfigured } from './core/config-check.js';
 import { applyPreferences } from './core/preferences.js';
 import { handleError } from './core/notify.js';
 import { h, mount } from './core/dom.js';
+import { brandHeader, copyrightFooter } from './shared/brand.js';
 import { APP } from './config/app-config.js';
 
 applyPreferences();
@@ -25,6 +26,7 @@ function showFatal(root, title, message) {
   root.removeAttribute('aria-busy');
   mount(
     root,
+    brandHeader(),
     h(
       'main',
       { class: 'login', id: 'main' },
@@ -37,6 +39,7 @@ function showFatal(root, title, message) {
         h('button', { type: 'button', class: 'btn btn-primary', onclick: () => location.reload() }, 'Reintentar'),
       ),
     ),
+    copyrightFooter(),
   );
 }
 

@@ -61,20 +61,38 @@ in `docs/data-model.md`.
 
 For every signed-in user (viewers land here after sign-in; the logo also leads here).
 
-- Indicators: articles registered, units, and bar lists by Tipo de artículo and by Ubicación.
-- **Últimos movimientos**: the last 10 articles added or updated, drawn as a vertical timeline in
-  **chronological order from the newest change to the oldest** (the most recent at the top, marked
-  "Lo más reciente"). Each point answers, with an icon per line (CLAUDE.md "less text, more icons"):
-  **cuándo** (clock: date and time), **qué** (badge: *Registrado*, *Modificado* or *Verificado en la toma
-  de inventario*, deduced from `createdAt` / `checkedAt` / `updatedAt`, plus the article name as a link),
+- **Indicators**: four separate cards (`.kpis--cards`): *Artículos registrados*, *Unidades en total*,
+  *Tipos de artículo* and *Ubicaciones activas*. The last two count only the records that have at least
+  one article (`countInUse()`), so they agree with the charts below.
+- **Bar lists** (units) by Tipo de artículo and by Ubicación. Here the full track is 100 % of the units
+  (`barList()`, `scale: 'percent'`), so the bar length matches the percent written next to it. In a narrow
+  card the bar goes below its name and number, at full width.
+- **Últimos movimientos**: the last 10 articles added or updated, in **chronological order from the newest
+  change to the oldest** (the most recent first, marked "Lo más reciente"). Each one answers: **cuándo**
+  (date and time), **qué** (badge: *Registrado*, *Modificado* or *Verificado en la toma de inventario*,
+  deduced from `createdAt` / `checkedAt` / `updatedAt`, plus the article name as a link to its detail),
   **quién** (person: `updatedByName`, the display name stamped on the article by its last write; for older
   articles without it, the signed-in user's own name when `updatedBy` is their uid, otherwise "Sin
-  registro") and **dónde** (pin: ubicación · tipo de artículo), and links **Ver** and **Editar** (Editar
-  only with `assets.write`). The name is stored on the article because viewers cannot read `users` nor
-  the change history.
-- The timeline always fits inside its card, like the one on `#/history`: badges and long names wrap,
-  the Ver / Editar buttons share the row and stack full width when there is no room (phones, large
-  text), and the left indentation shrinks on phones. No horizontal scroll.
+  registro") and **dónde** (pin: ubicación · tipo de artículo). Every event has **Ver** and **Editar** (only with
+  `assets.write`). The name is stored on the article because viewers cannot read `users` nor the change
+  history. **Ver todo** leads to `#/history` (only with `history.view`).
+- **Uses the whole screen**: unlike other pages it has no maximum width. The layout follows the width of
+  the content area (container queries on `.wide`, shared with the Tablero, in `rem`, so a larger text size also counts):
+
+  | Content width | Indicators | Charts and movements |
+  |---------------|-----------|----------------------|
+  | < 36 rem (phones) | 2 × 2 (1 column under 22 rem) | everything in one column |
+  | 36–50 rem (tablets) | 2 × 2 | charts side by side, movements below |
+  | 50–76 rem (~1280–1600 px screens) | 4 in a row | charts side by side, movements below |
+  | ≥ 76 rem (~1700 px screens and up) | 4 in a row | charts on the left, movements on the right |
+
+  The movements are always **one single vertical line** (a continuous rail with one point per event, the
+  most recent point filled), at any width. When the card is wide each event is compact: name and badges, then
+  cuándo · quién · dónde on one line, with the buttons at the right; when narrow, everything stacks.
+  Cards next to each other end at the same height, so no empty area is left (that is why smaller desktops
+  keep the movements below: ten in a narrow card would be far taller than the charts). Focus mode keeps a
+  single narrow column.
+  Nothing scrolls sideways: badges and long names wrap.
 - Built from the in-memory asset store (no extra reads, works for viewers, who cannot read the
   change history). Pure logic in `home.model.js` (tested); totals reuse `dashboard.stats.js`, and the
   KPI tile and bar lists come from `shared/charts.js` (also used by the Tablero).
@@ -97,26 +115,36 @@ Only **admin** and **editor** (`dashboard.view`); it is their landing page after
   red color and the number remain). With 0 articles the card keeps the normal accent color.
 - Charts: 100 % segmented bars for *Estado* and *Disponibilidad* (legend with number and %, so
   identity is never color alone) and a horizontal bar list (units) by Tipo de artículo.
-- **Artículos por departamento** and **Artículos por ubicación**: horizontal bar charts with axes —
-  each department / location on the **Y axis**, the number of articles on the **X axis** (a "nice"
-  0…max scale with 3–6 ticks and faint grid lines, `shared/chart-scale.js`, tested). **Every**
+- **Artículos por departamento** and **Artículos por ubicación**: horizontal bars — each department /
+  location on the **Y axis**, the number of articles on the **X axis**, whose range is written under the
+  chart ("Número de artículos · 0 – 60", a round maximum from `shared/chart-scale.js`, tested). **Every**
   department / location is listed, also those with 0 articles (largest first; "Sin departamento" /
-  "Sin ubicación" only when some article has none). One series → one color, no legend (the title
-  names it); every bar shows its number and has a tooltip.
+  "Sin ubicación" only when some article has none). One series → one color, no legend; every bar has its
+  number and a tooltip.
+- **Uses the whole screen**, like Inicio (`.wide`: no maximum width, container queries in `rem`):
+
+  | Content width | Indicators | Estado, Disponibilidad | Departamento, ubicación, tipo |
+  |---------------|-----------|------------------------|-------------------------------|
+  | < 36 rem (phones) | 1 column (2 from 22 rem) | 1 column | 1 column |
+  | 36–50 rem (tablets) | 2 columns | side by side | 2 + 1 full width |
+  | 50–72 rem | 3 + 2 | side by side | 2 + 1 full width |
+  | ≥ 72 rem (~1600 px screens and up) | 3 + 2; 5 in a row from 84 rem (~1800 px) | side by side | 3 in a row |
+
+  Focus mode keeps a single narrow column of charts.
 - Quick links to the features the role may use (same permission list as the navigation).
 - Pure computations live in `dashboard.stats.js` and `presence.model.js` (tested).
 - **Visual style** (`shared/charts.js` + `css/components.css`, shared with Inicio):
-  - KPIs form **one strip** (a single card, thin dividers between tiles, they wrap on small screens).
-    Each tile: icon in a small rounded box, label, big value and an optional **pill**
+  - KPIs are **separate cards** (`.kpis--cards`): label and big value at the left, icon in a small rounded
+    box at the right, and an optional **pill**
     (`kpi(..., { badge: { text, tone: 'good' | 'bad' | 'neutral' } })`). Pills only show figures
     derived from the same statistics — no invented trends: *Unidades en total* → % of units
     *Disponible*; *Necesitan atención* → % of the articles.
   - Every chart card has a **title** and a **summary line** (bold total + muted context, e.g.
     "**48** artículos · en 6 departamentos").
-  - Axis bar charts: thicker bars with a 4 px rounded end, **one color** (one series: no
-    alternating colors, which would suggest a meaning that does not exist), the value written
-    right after each bar, **dashed** vertical grid lines and X labels below. The scale keeps ~20 %
-    headroom (`niceScale(max × 1.25)`) so the value after the longest bar always fits.
+  - Bars are slim and rounded over a full track, **one color** (one series: no alternating colors, which
+    would suggest a meaning that does not exist), with the value in a column at the right.
+    `scale: 'percent'` → the track is 100 % of the units; `scale: 'count'` → 0 to a round maximum. A row
+    with 0 shows an empty track. In a narrow card the bar goes below its name and number.
 
 ## Connected users (`modules/presence`)
 
@@ -158,8 +186,7 @@ Audit trail of every change to an article, for **admin** and **editor** (`histor
   Tipo, Departamento and Ubicación share the rest and their text wraps (Spanish hyphenation). Amounts
   never break ("Bs. 1,200.00" stays on one line). All cells are vertically centred; numbers and their
   headers are right-aligned.
-- The Artículos page may use up to 1400 px on wide screens (other pages keep 1200 px), so the table has
-  room for its columns without cutting words.
+- When the list area is **90 rem** or wider, Nombre gets more room and Editar / Eliminar share one row.
 - When the list area is narrower than **66 rem** (container query on `.asset-results`: laptops up to
   ~1440 px with the side menu, tablets, phones, or a larger text size) and in focus mode, every article
   becomes a **card**:
@@ -373,7 +400,7 @@ rules enforce it** (`firestore.rules`, `storage.rules`) — the UI is never the 
   buttons one under the other —; Usuario and Nombre share the rest and wrap). When the list area is
   narrower than **52 rem** (container query on `.user-results`: tablets, phones, or a larger text size)
   and in focus mode, every user becomes a **card**: avatar + name on the first line, then Usuario, Rol
-  and Estado with their visible labels (3 columns; on phones Usuario takes its own line and Rol / Estado
+  and Estado with their visible labels (from **80 rem** the table shows the buttons in one row; cards: 3 columns; on phones Usuario takes its own line and Rol / Estado
   share the next), and the buttons at the bottom.
 - Search (name, username, email), filters *Rol* and *Estado*, sort by nombre, usuario, rol or estado.
   Pure logic in `user-filter.js` (tested).
@@ -550,7 +577,7 @@ dialog (tipo de artículo, departamento, ubicación) and the three cards of Mi p
 
 - **Progress**: "Paso 2 de 4 · Clasificación" and a progress bar, plus a numbered step list (done ✓ /
   current / next) when it helps. The current step has `aria-current="step"`; the heading of a new step
-  receives focus.
+  receives focus. `focusFirstField()` puts it on the first field instead (when a form opens).
 - **Step list** (`stepList` option): shown by default up to 5 steps; hidden with more steps and in both
   Modo fácil screens (`stepList: false`, one question per screen — the status line and the bar are
   enough, nothing to decode).
@@ -586,6 +613,20 @@ dialog (tipo de artículo, departamento, ubicación) and the three cards of Mi p
 
 ## Interface
 
+- **Project title on every page** (`shared/brand.js`, `brand()`): top left, the inventory icon and
+  `APP.name` ("IASD Vinto Central - Inventario"), in the shell header, the login page and the start-up error
+  screen. On phones it takes its own line above the Menú button, so it is never cut.
+- **Copyright on every page** (`copyrightFooter()`, text in `APP.copyright`): at the bottom of the **left
+  side bar**, under the menu, always in view while the page scrolls. On narrow screens the side bar is the
+  Menú drawer, so the notice is at the bottom of the drawer. Pages without a side bar (login, start-up
+  error, 404) show it at the bottom of the page.
+- **Every page uses the whole screen**: `.app-main` has no maximum width. The extra room is used, not left
+  empty: tables widen their name column and put the buttons in a row, forms show up to 4 fields per row,
+  Registros lists and Mi perfil cards flow into columns, Historial writes what changed at the right of each change, and the data of an article or a user is shown in
+  2 or 3 pairs of columns. Only the **focus mode** (chosen by the user) keeps a narrow column.
+- **Initial focus**: the router moves the focus to the page title (screen readers announce the page) unless
+  the page already put it somewhere: the **search bar** in Artículos and Usuarios, the **first field** in
+  Registrar artículo and its Modo fácil (`stepper.focusFirstField()`), the username or password in the login.
 - Logo: one file, path in `APP.logo` (`js/config/app-config.js`) and the favicon in `index.html`.
 - Login page (WCAG, senior-friendly): church photo background (`static/img/login-bg.jpg`) under a
   soft overlay. Follows "don't make me think": logo, the church name (`APP.churchFullName`) as a small
@@ -638,8 +679,8 @@ dialog (tipo de artículo, departamento, ubicación) and the three cards of Mi p
   under 800 px, grids collapse to one column, tables become cards, wide tables scroll inside
   their card, the user menu becomes a full-width sheet on phones.
 - Large touch targets (≥ 44 px; ≥ 52 px on touch screens via `@media (pointer: coarse)`), visible
-  labels, inline errors, skip link, `aria-live` notifications, focus moved to the page title on every
-  navigation.
+  labels, inline errors, skip link, `aria-live` notifications, focus moved on every navigation (see
+  *Initial focus*).
 - Dropdowns (`<select>`): full width, tall, 2 px border, large text and a chevron in the palette
   color; the user menu is wide with tall rows. The chosen text stays on **one line** (never wraps
   or spills over the border); option labels are kept short (e.g. "Actualidad", not
